@@ -28,13 +28,11 @@ argument-hint: "[선택사항: 특정 스킬 이름 또는 집중할 영역]"
 
 현재 프로젝트에 등록된 검증 스킬 목록입니다. 새 스킬 생성/삭제 시 이 목록을 업데이트합니다.
 
-(아직 등록된 검증 스킬이 없습니다)
-
-<!-- 스킬이 추가되면 아래 형식으로 등록:
 | 스킬 | 설명 | 커버 파일 패턴 |
 |------|------|---------------|
-| `verify-example` | 예시 검증 | `src/example/**/*.ts` |
--->
+| `verify-oauth2-login` | Google OAuth2 로그인 구현 정합성 검증 | `src/main/java/com/clone/gitlab/config/SecurityConfig.java`, `src/main/java/com/clone/gitlab/oauth/**`, `src/main/java/com/clone/gitlab/domain/User*.java`, `src/main/java/com/clone/gitlab/controller/AuthController.java`, `build.gradle`, `src/main/resources/application.properties` |
+| `verify-mapstruct-record` | MapStruct/Record 데이터 변환 검증 | `build.gradle`, `src/main/java/com/clone/gitlab/domain/UserMapper.java`, `src/main/java/com/clone/gitlab/domain/dto/UserInfo.java`, `src/main/java/com/clone/gitlab/queue/mapper/QueueMapper.java`, `src/main/java/com/clone/gitlab/queue/dto/**`, `src/main/java/com/clone/gitlab/domain/User.java`, `src/main/java/com/clone/gitlab/queue/domain/QueueEntry.java`, `src/main/java/com/clone/gitlab/oauth/CustomOAuth2UserService.java`, `src/main/java/com/clone/gitlab/queue/service/RedisQueueService.java` |
+| `verify-docs-pipeline` | docs-pipeline 에이전트 출력물 품질 검증 | `.claude/docs-crawler/*.md`, `.claude/docs-crawler/*.html`, `.claude/agents/docs-pipeline.md`, `.claude/agents/claude-docs-crawler.md`, `.claude/agents/md-to-html-converter.md` |
 
 ## 워크플로우
 

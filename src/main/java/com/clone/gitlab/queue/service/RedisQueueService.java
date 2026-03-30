@@ -7,7 +7,6 @@ import com.clone.gitlab.queue.dto.QueueStatusResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +20,6 @@ import java.util.UUID;
 
 @Slf4j
 @Service
-@Profile("redis")
 @RequiredArgsConstructor
 public class RedisQueueService implements QueueService {
 

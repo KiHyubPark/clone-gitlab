@@ -27,13 +27,11 @@ argument-hint: "[선택사항: 특정 verify 스킬 이름]"
 
 이 스킬이 순차 실행하는 검증 스킬 목록입니다. `/manage-skills`가 스킬을 생성/삭제할 때 이 목록을 자동 업데이트합니다.
 
-(아직 등록된 검증 스킬이 없습니다)
-
-<!-- 스킬이 추가되면 아래 형식으로 등록:
 | # | 스킬 | 설명 |
 |---|------|------|
-| 1 | `verify-example` | 예시 검증 설명 |
--->
+| 1 | `verify-oauth2-login` | Google OAuth2 로그인 구현의 의존성, Security 설정, 사용자 처리 로직, 엔티티, API 엔드포인트 검증 |
+| 2 | `verify-mapstruct-record` | MapStruct Mapper 및 Java Record DTO 정합성 |
+| 3 | `verify-docs-pipeline` | docs-pipeline 에이전트 출력물의 Frontmatter, HTML 유효성, MD↔HTML 쌍 일치 검증 |
 
 ## 워크플로우
 
