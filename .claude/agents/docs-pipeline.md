@@ -19,6 +19,8 @@ color: green
 완료 보고
 ```
 
+> topic-selector, md-to-html-converter는 제거됨 — 패치노트 크롤링에 불필요
+
 ## 사이트 레지스트리 확인
 
 `.claude/site-registry.md`를 Read 도구로 읽어 대상 사이트 상태를 확인합니다.
