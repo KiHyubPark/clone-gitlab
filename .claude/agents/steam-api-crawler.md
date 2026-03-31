@@ -42,20 +42,19 @@ WebFetch로 Steam News API를 호출합니다.
 
 ## Step 4 — 메타데이터 저장
 
-저장 전 Glob으로 파일 존재 여부를 확인하고, **이미 존재하면 스킵합니다.**
+**저장 경로:** `/Users/parker/workspace/clone/patch/data/{game-slug}.json`
 
-**저장 경로:** `/Users/parker/workspace/clone/patch/data/{game-slug}/{YYYY-MM-DD}/{slug}.md`
-
-**파일 형식:**
-```markdown
----
-title: {패치노트 제목}
-published_at: {YYYY-MM-DD}
-source: {Steam 패치노트 URL}
-site: store.steampowered.com
-topics: [patch-notes, {game-slug}]
----
+**항목 형식:**
+```json
+{ "title": "...", "published_at": "YYYY-MM-DD", "source": "https://...", "slug": "kebab-case-slug" }
 ```
+
+**slug:** title을 kebab-case로 변환
+
+**스킵 로직:**
+1. JSON 파일이 존재하면 Read로 읽어 기존 배열을 로드합니다.
+2. 새 항목의 `slug`가 배열에 이미 있으면 스킵합니다.
+3. 없으면 배열에 추가한 뒤 Write로 전체 파일을 저장합니다.
 
 ## Rules
 
@@ -63,4 +62,4 @@ topics: [patch-notes, {game-slug}]
 - 본문 내용은 저장하지 않음 (메타데이터만)
 - date 필드는 Unix timestamp → YYYY-MM-DD 변환 필수
 - site-registry.md의 API 섹션에 미등록 게임은 크롤링 거부
-- 저장 전 반드시 Glob으로 파일 존재 여부 확인 — 이미 있으면 스킵 (덮어쓰기 금지)
+- 스킵 로직: JSON 파일을 Read 후 slug 중복 확인 — 이미 있으면 스킵 (덮어쓰기 금지)

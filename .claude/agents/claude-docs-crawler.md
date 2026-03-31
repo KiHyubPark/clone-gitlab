@@ -92,11 +92,17 @@ docs-pipeline 또는 사용자로부터 **대상 URL**과 **주제**를 전달�
 
 ### 저장 경로 규칙
 
+**패치노트/뉴스 사이트 (game-slug가 지정된 경우):**
 ```
-/Users/parker/workspace/clone/patch/data/{site-domain}/{content-date}/{slug}.md
+/Users/parker/workspace/clone/patch/data/{game-slug}.json
 ```
 
-**`{content-date}` 결정 우선순위:**
+**그 외 문서 사이트:**
+```
+/Users/parker/workspace/clone/patch/.claude/docs-crawler/{site-domain}/{content-date}/{slug}.md
+```
+
+**`{content-date}` 결정 우선순위 (문서 사이트):**
 
 | 우선순위 | 조건 | 사용 날짜 |
 |---------|------|----------|
@@ -104,41 +110,24 @@ docs-pipeline 또는 사용자로부터 **대상 URL**과 **주제**를 전달�
 | 2 | 페이지에 연/월만 있음 | 해당 연월의 1일 (예: `2026-03-01`) |
 | 3 | 날짜를 찾을 수 없음 | 크롤링 실행 날짜 |
 
-**날짜 추출 대상:** 페이지 본문의 게시일, 업데이트일, 패치 출시일, `<time>` 태그, 기사 메타데이터 등
+### 패치노트 JSON 저장 형식
 
-**예시:**
-- 하스스톤 35.0 패치노트 (출시일 2026-03-17) → `/Users/parker/workspace/clone/patch/data/hearthstone.blizzard.com/2026-03-17/patch-notes.md`
-- Claude 문서 (날짜 없음, 크롤링일 2026-03-20) → `/Users/parker/workspace/clone/patch/data/docs.anthropic.com/2026-03-20/prompt-caching.md`
+각 항목을 JSON 배열에 추가합니다:
 
-**기타 규칙:**
-- `{site-domain}`: URL에서 추출한 호스트명
-- `{slug}`: 주제명 kebab-case (날짜 미포함)
-- `{content-date}` 폴더는 반드시 `YYYY-MM-DD` 형식 (예: `2026-03-10`) — `YYYY-MM` 월 단위 폴더 사용 금지
-- 디렉토리가 없어도 Write 도구로 바로 저장할 것 (mkdir 불필요)
-
-### 저장 내용 형식
-```markdown
----
-title: {문서 제목}
-crawled_at: {크롤링 일시}
-published_at: {콘텐츠 게시일 — 날짜를 찾을 수 없으면 crawled_at과 동일}
-source: {크롤링한 URL}
-site: {site-domain}
-topics: [{주제1}, {주제2}, ...]
----
-
-## 크롤링한 페이지 목록
-| 순서 | URL | 설명 |
-|------|-----|------|
-| 1 | https://... | 페이지 설명 |
-| 2 | https://... | 페이지 설명 |
-
-{크롤링 결과 전체 내용}
+```json
+{ "title": "...", "published_at": "YYYY-MM-DD", "source": "https://...", "slug": "kebab-case-slug" }
 ```
+
+**slug:** 패치노트 제목을 kebab-case로 변환
+
+**스킵 로직:**
+1. JSON 파일이 존재하면 Read로 읽어 기존 배열을 로드합니다.
+2. 새 항목의 `slug`가 배열에 이미 있으면 스킵합니다.
+3. 없으면 배열에 추가한 뒤 Write로 전체 파일을 저장합니다.
 
 ### 저장 규칙
 1. 크롤링 완료 후 **반드시** 문서를 저장합니다
-2. 저장 전 Glob으로 파일 존재 여부를 확인합니다 — 이미 존재하면 스킵합니다 (덮어쓰기 금지)
+2. 패치노트: slug 중복 확인 후 없는 항목만 추가 (덮어쓰기 금지)
 3. 저장 완료 후 전체 경로를 알립니다
 4. 크롤링한 모든 페이지 URL을 `## 크롤링한 페이지 목록` 테이블에 빠짐없이 기록합니다
 

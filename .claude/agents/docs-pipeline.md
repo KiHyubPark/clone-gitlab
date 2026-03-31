@@ -52,7 +52,7 @@ site-registry에서 WEB/API 방식을 판별하고, **직접** 크롤링을 수�
 ```
 - TARGET_URL: {한국어 패치노트 URL}
 - 수집 대상 기간: {사용자 요청 기간}
-- 저장 경로: /Users/parker/workspace/clone/patch/data/{game-slug}/{YYYY-MM-DD}/{slug}.md
+- 저장 경로: /Users/parker/workspace/clone/patch/data/{game-slug}.json
 - 수집 항목: title, published_at, source (본문 크롤링 금지)
 - HTML 변환: 불필요
 ```
@@ -77,33 +77,27 @@ YYYY-MM-DD = Unix timestamp를 날짜로 변환
 
 ### 2B-3. 메타데이터 저장
 
-각 패치노트를 Write 도구로 개별 MD 파일로 저장합니다. **저장 전 Glob으로 파일 존재 여부를 확인하고, 이미 존재하면 스킵합니다.**
-
-**저장 경로:** `/Users/parker/workspace/clone/patch/data/{game-slug}/{YYYY-MM-DD}/{slug}.md`
+**저장 경로:** `/Users/parker/workspace/clone/patch/data/{game-slug}.json`
 
 **slug:** title을 kebab-case로 변환
 
-**파일 형식:**
-```markdown
----
-title: {패치노트 제목}
-published_at: {YYYY-MM-DD}
-source: {Steam 패치노트 URL}
-site: store.steampowered.com
-topics: [patch-notes, {game-slug}]
----
+1. JSON 파일이 존재하면 Read로 읽어 기존 배열을 로드합니다.
+2. 새 항목의 `slug`가 배열에 이미 있으면 스킵합니다.
+3. 없으면 배열에 추가한 뒤 Write로 저장합니다.
+
+**항목 형식:**
+```json
+{ "title": "...", "published_at": "YYYY-MM-DD", "source": "https://...", "slug": "kebab-case-slug" }
 ```
 
-## 저장 파일 형식 (WEB 방식)
+## 저장 형식 (WEB 방식)
 
-```markdown
----
-title: {패치노트 제목}
-published_at: {YYYY-MM-DD}
-source: {원본 URL}
-site: {공식 사이트 도메인}
-topics: [patch-notes, {game-slug}]
----
+WEB 방식도 동일한 JSON 배열 형식으로 저장합니다:
+
+```json
+[
+  { "title": "...", "published_at": "YYYY-MM-DD", "source": "https://...", "slug": "kebab-case-slug" }
+]
 ```
 
 ## 완료 보고 형식
@@ -114,7 +108,7 @@ topics: [patch-notes, {game-slug}]
 **게임**: {게임명} ({WEB/API})
 **수집 기간**: {시작} ~ {종료}
 **저장된 파일 수**: N개
-**저장 경로**: /Users/parker/workspace/clone/patch/data/{game-slug}/
+**저장 경로**: /Users/parker/workspace/clone/patch/data/{game-slug}.json
 ```
 
 ## Rules
@@ -125,4 +119,4 @@ topics: [patch-notes, {game-slug}]
 - WEB 방식: 반드시 한국어(`/ko-kr/`) URL 사용
 - API 방식: 반드시 Write 도구로 저장 (Bash mkdir, MCP filesystem 사용 금지)
 - Steam API 크롤링은 이 에이전트가 직접 처리 (서브에이전트 위임 금지)
-- 저장 전 반드시 Glob으로 파일 존재 여부 확인 — 이미 있으면 스킵 (덮어쓰기 금지)
+- 스킵 로직: JSON 파일을 Read 후 slug 중복 확인 — 이미 있으면 스킵 (덮어쓰기 금지)

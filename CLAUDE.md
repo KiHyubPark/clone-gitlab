@@ -51,14 +51,17 @@
 
 ## 저장 데이터 형식
 
-```markdown
----
-title: 패치노트 제목
-published_at: YYYY-MM-DD
-source: 원본 페이지 URL
-site: {site-domain}
-topics: [patch-notes, {게임명}]
----
+게임별 단일 JSON 파일 (`data/{game-slug}.json`):
+
+```json
+[
+  {
+    "title": "패치노트 제목",
+    "published_at": "YYYY-MM-DD",
+    "source": "원본 페이지 URL",
+    "slug": "kebab-case-slug"
+  }
+]
 ```
 
 > 본문은 저장하지 않음 — 카드 클릭 시 `source` URL로 원본 페이지 이동
