@@ -1,9 +1,23 @@
 # Site Registry
 
-마지막 업데이트: 2026-03-20
+마지막 업데이트: 2026-03-31
 
-| URL | 상태 | robots.txt | 확인일 | 비고 |
-|-----|------|------------|--------|------|
-| https://hearthstone.blizzard.com | ALLOWED | 로그인/로그아웃/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-03-20 | 하스스톤 공식 사이트. 패치노트: /en-us/news/patch-notes |
-| https://overwatch.blizzard.com | ALLOWED | 로그인/로그아웃/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-03-30 | 오버워치 공식 사이트. 패치노트: /ko-kr/news/patch-notes |
-| https://docs.anthropic.com | ALLOWED | 제한 없음 | 2026-03-20 | Claude 공식 문서 |
+## WEB 방식 — WebFetch HTML 크롤링
+
+| URL | 상태 | 저장 폴더 | 로고 | robots.txt | 확인일 | 비고 |
+|-----|------|----------|------|------------|--------|------|
+| https://hearthstone.blizzard.com | ALLOWED | `hearthstone` | ✓ | 로그인/로그아웃/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-03-20 | 하스스톤 공식 사이트. 패치노트: /en-us/news/patch-notes |
+| https://overwatch.blizzard.com | ALLOWED | `overwatch` | ✓ | 로그인/로그아웃/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-03-30 | 오버워치 공식 사이트. 패치노트: /ko-kr/news/patch-notes |
+| https://www.leagueoflegends.com | ALLOWED | `lol` | ✓ | 전체 허용 (Allow: /) | 2026-03-30 | 리그 오브 레전드 공식 사이트. 패치노트: /ko-kr/news/game-updates/ |
+| https://teamfighttactics.leagueoflegends.com | ALLOWED | `tft` | ✓ | 전체 허용 (Allow: /) | 2026-03-30 | 전략적 팀 전투 공식 사이트. 패치노트: /ko-kr/news/game-updates/ |
+| https://playvalorant.com | ALLOWED | `valorant` | ✓ | 전체 허용 (Allow: /) | 2026-03-31 | 발로란트 공식 사이트. 패치노트: /ko-kr/news/game-updates/ |
+
+## API 방식 — Steam News API
+
+Steam 웹페이지는 JS 동적 렌더링으로 WebFetch 불가. `docs-pipeline` 에이전트가 직접 처리.
+API 엔드포인트: `https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={appid}&tags=patchnotes`
+
+| 게임 | 상태 | appid | 저장 도메인 | 로고 | 확인일 | 비고 |
+|------|------|-------|------------|------|--------|------|
+| 엘든링 | ALLOWED | 1245620 | elden-ring | ✓ | 2026-03-31 | API 키 불필요. patchnotes 태그 필터 사용 |
+| Slay the Spire 2 | ALLOWED | 2868840 | slay-the-spire-2 | ✓ | 2026-03-31 | API 키 불필요. patchnotes 태그 필터 사용. Early Access 출시(2026-03-05) |

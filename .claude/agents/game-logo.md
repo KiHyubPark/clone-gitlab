@@ -22,11 +22,14 @@ color: yellow
 
 ## Step 1 — 로고 URL 탐색
 
-게임 공식 사이트에서 WebFetch로 다음을 확인합니다:
-- `<meta property="og:image">` 태그
-- `<link rel="apple-touch-icon">` 태그
-- 페이지 내 게임 로고 `<img>` 태그
+**최대 2번의 WebFetch만 사용한다.** 너무 오래 탐색하지 않는다.
 
+게임 공식 사이트 메인 페이지에서 WebFetch로 아래 순서로 확인하고, 하나라도 찾으면 즉시 Step 2로 이동한다:
+1. `<meta property="og:image">` 태그
+2. `<link rel="apple-touch-icon">` 태그
+3. 페이지 내 게임 로고 `<img>` 태그
+
+2번 시도 후에도 없으면 찾은 것 중 가장 그럴듯한 이미지 URL을 사용한다.
 URL이 상대경로인 경우 절대경로로 변환합니다.
 
 ## Step 2 — 이미지 다운로드
@@ -54,12 +57,18 @@ file /tmp/{slug}_logo_check
   curl -sL "{이미지 URL}" -o /Users/parker/workspace/clone/patch/public/games/{slug}.png
   ```
 
-## Step 4 — 저장 확인 및 보고
+## Step 4 — site-registry 업데이트
+
+이미지 저장에 성공한 경우, `.claude/site-registry.md`에서 해당 게임 행의 `로고` 컬럼을 `-` → `✓`로 업데이트합니다.
+
+## Step 5 — 저장 확인 및 보고
 
 ```bash
 file /Users/parker/workspace/clone/patch/public/games/{slug}.png
 ls -lh /Users/parker/workspace/clone/patch/public/games/{slug}.png
 ```
+
+이미지 파일이 확인되면 `.claude/site-registry.md`의 해당 행에서 `로고` 컬럼을 `✓`로 업데이트합니다.
 
 ```
 ## 로고 저장 완료
