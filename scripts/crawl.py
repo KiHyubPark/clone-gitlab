@@ -56,6 +56,8 @@ GAME_NAMES = {
     "hearthstone":      "하스스톤",
     "elden-ring":       "엘든링",
     "slay-the-spire-2": "Slay the Spire 2",
+    "pubg":             "배틀그라운드",
+    "crimson-desert":   "붉은사막",
 }
 
 # 기간 선택지

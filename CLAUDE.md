@@ -98,6 +98,8 @@ scripts/
 |------|-------|-----------|
 | 엘든링 | 1245620 | `elden-ring` |
 | Slay the Spire 2 | 2868840 | `slay-the-spire-2` |
+| 배틀그라운드 | 578080 | `pubg` |
+| 붉은사막 | 3321460 | `crimson-desert` |
 
 ## 저장 데이터 형식
 
