@@ -1,7 +1,7 @@
 ---
 name: claude-docs-crawler
 description: "Use this agent when you need to crawl and extract structured information from any website — documentation, patch notes, news, guides, etc. Receives a target URL and topic from docs-pipeline. Examples:\\n\\n<example>\\nContext: The user wants to crawl Claude documentation.\\nuser: \"Claude 공식문서에서 Tool Use 내용 크롤링해줘\"\\nassistant: \"claude-docs-crawler 에이전트로 크롤링하겠습니다.\"\\n<commentary>\\nCrawl docs.anthropic.com for Tool Use content.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: The user wants to crawl Hearthstone patch notes.\\nuser: \"하스스톤 최신 패치노트 크롤링해줘\"\\nassistant: \"claude-docs-crawler 에이전트로 패치노트를 크롤링하겠습니다.\"\\n<commentary>\\nCrawl hearthstone.blizzard.com patch notes.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: docs-pipeline delegates crawling with a specific URL and topic.\\nuser: (internal) crawl https://docs.spring.io for WebFlux topic\\nassistant: starts crawling the given URL\\n<commentary>\\nDirect URL provided by pipeline — crawl it.\\n</commentary>\\n</example>"
-model: sonnet
+model: haiku
 color: purple
 memory: project
 ---

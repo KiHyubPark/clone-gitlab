@@ -49,3 +49,4 @@ data/
 ### Crawling artifacts ###
 .claude/docs-crawler/
 .playwright-mcp/
+__pycache__/

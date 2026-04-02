@@ -1,7 +1,7 @@
 ---
 name: docs-pipeline
 description: "Use this agent when the user wants to crawl game patch notes or documentation. Orchestrates site-registry check and crawling sequentially. Examples:\n\n<example>\nContext: The user wants to crawl Hearthstone patch notes.\nuser: \"하스스톤 2026년 패치노트 크롤링해줘\"\nassistant: \"docs-pipeline 에이전트로 크롤링하겠습니다.\"\n<commentary>\nCrawl hearthstone patch notes metadata.\n</commentary>\n</example>\n\n<example>\nContext: The user wants to crawl Elden Ring patch notes.\nuser: \"엘든링 패치노트 크롤링해줘\"\nassistant: \"docs-pipeline 에이전트로 크롤링하겠습니다.\"\n<commentary>\nElden Ring is in API section of site-registry — use Steam API directly.\n</commentary>\n</example>\n\n<example>\nContext: The user wants to crawl Overwatch patch notes.\nuser: \"오버워치 최신 패치노트 크롤링해줘\"\nassistant: \"docs-pipeline 에이전트로 크롤링하겠습니다.\"\n<commentary>\nCrawl overwatch.blizzard.com/ko-kr/news/patch-notes for patch notes metadata.\n</commentary>\n</example>"
-model: sonnet
+model: haiku
 color: green
 ---
 

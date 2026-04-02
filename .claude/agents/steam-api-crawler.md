@@ -1,7 +1,7 @@
 ---
 name: steam-api-crawler
 description: "Use this agent ONLY when the user explicitly wants to crawl Steam game patch notes WITHOUT going through docs-pipeline. In normal usage, docs-pipeline handles Steam API crawling directly. Examples:\n\n<example>\nContext: User directly invokes this agent.\nuser: \"steam-api-crawler로 엘든링 크롤링해줘\"\nassistant: \"steam-api-crawler 에이전트로 직접 크롤링하겠습니다.\"\n<commentary>\nDirect invocation — crawl Elden Ring via Steam News API.\n</commentary>\n</example>"
-model: sonnet
+model: haiku
 color: cyan
 ---
 

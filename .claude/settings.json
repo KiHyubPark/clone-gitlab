@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Write(/Users/parker/workspace/clone/patch/data/*)"
+    ],
+    "additionalDirectories": [
+      "/Users/parker/workspace/clone/patch"
+    ]
+  }
+}
