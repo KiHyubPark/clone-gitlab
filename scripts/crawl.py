@@ -5,13 +5,34 @@
 인자 없이 실행하면 인터랙티브 모드로 게임/기간을 선택합니다.
 
 사용법:
-  python scripts/crawl.py                         # 인터랙티브 모드
-  python scripts/crawl.py lol tft                # 특정 게임 (비인터랙티브)
+  python scripts/crawl.py                         # 인터랙티브 모드 (터미널 전용)
+  python scripts/crawl.py lol tft                # 특정 게임 (Claude Code Bash 도구 가능)
   python scripts/crawl.py --since 2025-01-01     # 날짜 이후만
   python scripts/crawl.py --data-dir /path/data  # 저장 경로 지정
 
 환경 변수:
   PATCH_DATA_DIR  데이터 저장 경로 (--data-dir보다 우선순위 낮음)
+
+━━━ 실행 방법 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  [터미널]  게임/기간 선택이 필요한 경우
+    python scripts/crawl.py
+
+  [Claude Code Bash 도구 (!)]  게임과 기간을 직접 지정하는 경우
+    ! python scripts/crawl.py lol tft --since 2026-04-01
+    ! python scripts/crawl.py            ← 인터랙티브 입력 불가, 사용 금지
+
+━━━ 이 스크립트로 불가능한 작업 → Claude Code 에서 진행 ━━━
+
+  새 게임 등록
+    → Claude Code 에서: "{게임명} 패치노트 추가해줘"
+    → game-selector 에이전트가 사이트 확인 + robots.txt 검사 + site-registry 등록 수행
+    → 이후 수동 작업:
+        1. scripts/config.py  GAMES 딕셔너리에 추가
+        2. scripts/crawl.py   GAME_NAMES 딕셔너리에 추가
+        3. scripts/crawlers/  크롤러 추가 (필요 시)
+        4. patch/src/lib/patch-notes.ts  GAME_META 에 추가
+        5. CLAUDE.md 등록된 게임 테이블 업데이트
 """
 import argparse
 import json
@@ -48,65 +69,114 @@ PERIODS = [
 DIVIDER = "─" * 42
 
 
+def _tui_select(title: str, items: list[str], multi: bool = True) -> list[int]:
+    """curses 기반 TUI 선택기. 선택된 인덱스 목록을 반환한다."""
+    import curses
+
+    # multi 모드: items[0]은 "전체 선택" 특수 항목 (인덱스 0)
+    checked = [False] * len(items)
+    cursor = 0
+    warn = False
+
+    def draw(stdscr):
+        nonlocal cursor, warn
+        curses.curs_set(0)
+        curses.use_default_colors()
+        try:
+            curses.init_pair(1, curses.COLOR_BLACK, curses.COLOR_WHITE)
+            curses.init_pair(2, curses.COLOR_RED, -1)
+        except Exception:
+            pass
+
+        while True:
+            stdscr.erase()
+            h, w = stdscr.getmaxyx()
+
+            stdscr.addstr(0, 0, f" {title} ", curses.A_BOLD)
+            if multi:
+                stdscr.addstr(1, 0, " ↑↓ 이동  Space 선택/해제  Enter 확인")
+            else:
+                stdscr.addstr(1, 0, " ↑↓ 이동  Enter 선택")
+
+            for i, label in enumerate(items):
+                row = i + 3
+                if row >= h - 2:
+                    break
+                if multi:
+                    marker = "[x]" if checked[i] else "[ ]"
+                    line = f"  {marker} {label}"
+                else:
+                    line = f"  {'▶' if i == cursor else ' '} {label}"
+
+                if i == cursor:
+                    stdscr.addstr(row, 0, line[:w-1], curses.color_pair(1) | curses.A_BOLD)
+                else:
+                    stdscr.addstr(row, 0, line[:w-1])
+
+            if warn and multi:
+                stdscr.addstr(h - 1, 0, " 하나 이상 선택해야 합니다", curses.color_pair(2))
+
+            stdscr.refresh()
+            key = stdscr.getch()
+            warn = False
+
+            if key in (curses.KEY_UP, ord('k')) and cursor > 0:
+                cursor -= 1
+            elif key in (curses.KEY_DOWN, ord('j')) and cursor < len(items) - 1:
+                cursor += 1
+            elif key == ord(' ') and multi:
+                if cursor == 0:
+                    # "전체 선택" 토글: 나머지 전부 동기화
+                    new_state = not checked[0]
+                    checked[:] = [new_state] * len(items)
+                else:
+                    checked[cursor] = not checked[cursor]
+                    # 전체가 다 켜지면 "전체 선택"도 체크, 아니면 해제
+                    checked[0] = all(checked[1:])
+            elif key in (curses.KEY_ENTER, ord('\n'), ord('\r')):
+                if multi:
+                    result = [i for i, c in enumerate(checked) if c]
+                    if not result:
+                        warn = True
+                        continue
+                    return result
+                else:
+                    return [cursor]
+
+    result = curses.wrapper(draw)
+    return result if result is not None else []
+
+
 def _select_games() -> list[str]:
-    # GAME_NAMES 순서 기준으로 정렬, 미등록 게임은 뒤에 추가
     game_list = [s for s in GAME_NAMES if s in GAMES] + [s for s in GAMES if s not in GAME_NAMES]
+    # index 0 = "전체 선택" 특수 항목, 이후 실제 게임 목록
+    labels = ["전체 선택"] + [GAME_NAMES.get(s, s) for s in game_list]
 
-    print(f"\n┌ 게임 선택 {'─' * 28}┐")
-    print(f"│  {'번호':<4} {'게임':<30}│")
-    print(f"│  {'─'*4} {'─'*30}│")
-    print(f"│  {'0':<4} {'전체 선택':<30}│")
-    for i, slug in enumerate(game_list, 1):
-        name = GAME_NAMES.get(slug, slug)
-        print(f"│  {str(i):<4} {name:<30}│")
-    print(f"└{'─' * 40}┘")
-    print("  복수 선택: 번호를 띄어쓰기로 구분 (예: 1 3 5)")
+    indices = _tui_select("게임 선택", labels, multi=True)
 
-    while True:
-        raw = input("\n  선택 > ").strip()
-        if not raw:
-            continue
-        tokens = raw.split()
+    # 0번(전체 선택) 포함되면 전부 반환
+    if 0 in indices:
+        selected = game_list
+    else:
+        selected = [game_list[i - 1] for i in indices]  # labels offset +1
 
-        # 0 = 전체
-        if "0" in tokens:
-            print(f"\n  → 전체 선택됨")
-            return game_list
-
-        selected = []
-        valid = True
-        for t in tokens:
-            if not t.isdigit() or not (1 <= int(t) <= len(game_list)):
-                print(f"  ✗ 올바르지 않은 번호: {t}  (1~{len(game_list)} 또는 0)")
-                valid = False
-                break
-            slug = game_list[int(t) - 1]
-            if slug not in selected:
-                selected.append(slug)
-
-        if valid and selected:
-            names = ", ".join(GAME_NAMES.get(s, s) for s in selected)
-            print(f"\n  → 선택됨: {names}")
-            return selected
+    names = ", ".join(GAME_NAMES.get(s, s) for s in selected)
+    print(f"\n  → 선택됨: {names}")
+    return selected
 
 
 def _select_period() -> str | None:
-    print(f"\n┌ 기간 선택 {'─' * 28}┐")
-    for i, (label, _) in enumerate(PERIODS, 1):
-        print(f"│  {str(i):<4} {label:<30}│")
-    print(f"└{'─' * 40}┘")
+    labels = [label for label, _ in PERIODS]
+    indices = _tui_select("기간 선택", labels, multi=False)
+    idx = indices[0] if indices else 0
 
-    while True:
-        raw = input("\n  선택 > ").strip()
-        if raw.isdigit() and 1 <= int(raw) <= len(PERIODS):
-            label, since_fn = PERIODS[int(raw) - 1]
-            since = since_fn()
-            if since:
-                print(f"\n  → {label} ({since} 이후)")
-            else:
-                print(f"\n  → {label} (전체 기간)")
-            return since
-        print(f"  ✗ 1~{len(PERIODS)} 중 하나를 입력하세요")
+    label, since_fn = PERIODS[idx]
+    since = since_fn()
+    if since:
+        print(f"\n  → {label} ({since} 이후)")
+    else:
+        print(f"\n  → {label} (전체 기간)")
+    return since
 
 
 def _confirm(targets: list[str], since: str | None) -> bool:

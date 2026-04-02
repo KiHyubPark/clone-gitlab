@@ -49,10 +49,11 @@ game-selector 에이전트
   └─ game-logo 에이전트 → 로고 다운로드
 
 이후 수동 작업:
-  1. CLAUDE.md 등록된 게임 테이블 업데이트
-  2. scripts/config.py GAMES 딕셔너리에 추가
+  1. scripts/config.py GAMES 딕셔너리에 추가
+  2. scripts/crawl.py GAME_NAMES 딕셔너리에 추가
   3. scripts/crawlers/ 에 크롤러 추가 (필요 시)
   4. patch/src/lib/patch-notes.ts GAME_META에 추가
+  5. CLAUDE.md 등록된 게임 테이블 업데이트
 ```
 
 ### 탐색/임시 크롤링 — 에이전트
