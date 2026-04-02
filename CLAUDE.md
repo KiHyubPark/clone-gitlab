@@ -118,6 +118,41 @@ scripts/
 - 중복 기준: `source` URL (날짜 동일해도 URL 다르면 별개 항목으로 저장)
 - slug는 URL 경로 마지막 세그먼트 기준, 충돌 시 `-2`, `-3` 자동 부여
 
+## 프론트엔드 구조 (patch/)
+
+```
+patch/src/
+├── app/
+│   ├── layout.tsx          루트 레이아웃
+│   ├── page.tsx            메인 페이지 — getPatchNotes() 호출 후 PatchNotesView 렌더링
+│   └── globals.css
+├── components/
+│   └── blocks/
+│       ├── patch-notes-view.tsx   게임 사이드바 + 날짜 필터 + 컬럼 배치
+│       └── patch-notes-columns.tsx 무한 스크롤 카드 컬럼 (motion)
+└── lib/
+    └── patch-notes.ts      data/*.json 로드 → PatchNote[] 변환
+```
+
+### 주요 동작
+
+| 항목 | 내용 |
+|------|------|
+| 데이터 로딩 | `getPatchNotes()` — 서버 사이드, `data/*.json` 직접 읽음 |
+| 게임 필터 | 사이드바 버튼 — 전체 또는 특정 게임 선택 |
+| 날짜 필터 | from/to `<input type="date">` — 기본값 오늘 기준 3개월 전 ~ 오늘 |
+| 카드 표시 | 3컬럼 무한 스크롤 (motion) — 클릭 시 `source` URL로 이동 |
+
+### 새 게임 추가 시 프론트 작업
+
+`patch/src/lib/patch-notes.ts` `GAME_META`에 slug → name/image 추가:
+
+```ts
+"game-slug": { name: "게임 표시명", image: "/games/game-slug.png" },
+```
+
+로고 이미지는 `patch/public/games/{game-slug}.png`에 위치해야 함.
+
 ## 알려진 제한사항
 
 | 항목 | 내용 |
