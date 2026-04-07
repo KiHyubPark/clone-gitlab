@@ -6,9 +6,19 @@
 
 | 역할 | 경로 |
 |------|------|
-| 크롤러 (현재 프로젝트) | `/Users/parker/workspace/clone/gitlab` |
+| 백엔드 크롤러 (현재 프로젝트) | `/Users/parker/workspace/clone/gitlab` |
 | 프론트엔드 (Next.js) | `/Users/parker/workspace/clone/patch` |
 | 크롤링 데이터 저장 | `/Users/parker/workspace/clone/patch/data/` |
+
+### Git Push
+
+```bash
+# 백엔드 (크롤러)
+cd /Users/parker/workspace/clone/gitlab && git push origin main
+
+# 프론트엔드
+cd /Users/parker/workspace/clone/patch && git push origin main
+```
 
 ## 크롤링 워크플로우
 
@@ -166,3 +176,4 @@ patch/src/
 | Skill | Purpose |
 |-------|---------|
 | `manage-skills` | 세션 변경사항을 분석하고, 검증 스킬을 생성/업데이트하며, CLAUDE.md를 관리합니다 |
+| `verify-crawler` | 크롤러 등록 정합성 및 구현 규칙 검증 (새 게임 추가/크롤러 수정 후) |

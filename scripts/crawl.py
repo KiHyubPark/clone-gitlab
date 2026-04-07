@@ -6,7 +6,7 @@
 
 사용법:
   python scripts/crawl.py                         # 인터랙티브 모드 (터미널 전용)
-  python scripts/crawl.py lol tft                # 특정 게임 (Claude Code Bash 도구 가능)
+  python scripts/crawl.py lol valorant           # 특정 게임 (Claude Code Bash 도구 가능)
   python scripts/crawl.py --since 2025-01-01     # 날짜 이후만
   python scripts/crawl.py --data-dir /path/data  # 저장 경로 지정
 

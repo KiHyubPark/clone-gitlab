@@ -40,10 +40,11 @@ site-registry에서 WEB/API 방식을 판별하고, **직접** 크롤링을 수�
 | 하스스톤 | WEB | `hearthstone` | `https://hearthstone.blizzard.com/ko-kr/news` |
 | 오버워치 | WEB | `overwatch` | `https://overwatch.blizzard.com/ko-kr/news/patch-notes` |
 | 리그 오브 레전드 | WEB | `lol` | `https://www.leagueoflegends.com/ko-kr/news/game-updates/` |
-| 전략적 팀 전투 | WEB | `tft` | `https://teamfighttactics.leagueoflegends.com/ko-kr/news/game-updates/` |
 | 발로란트 | WEB | `valorant` | `https://playvalorant.com/ko-kr/news/game-updates/` |
+| 붉은사막 | WEB | `crimson-desert` | `https://crimsondesert.pearlabyss.com/ko-KR/News/Notice` |
 | 엘든링 | API | `elden-ring` | appid: `1245620` |
 | Slay the Spire 2 | API | `slay-the-spire-2` | appid: `2868840` |
+| 배틀그라운드 | API | `pubg` | appid: `578080` |
 
 ## Step 2A — WEB 크롤링 (claude-docs-crawler에 위임)
 
