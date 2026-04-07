@@ -66,8 +66,10 @@ PERIODS = [
     ("오늘",    lambda: date.today().isoformat()),
     ("1주일",   lambda: (date.today() - timedelta(weeks=1)).isoformat()),
     ("1개월",   lambda: (date.today() - timedelta(days=30)).isoformat()),
-    ("전체",    lambda: "2000-01-01"),
+    ("전체 (최대 2년)",    lambda: FULL_HISTORY),
 ]
+
+FULL_HISTORY = "__full__"
 
 DIVIDER = "─" * 42
 
@@ -175,21 +177,23 @@ def _select_period() -> str | None:
 
     label, since_fn = PERIODS[idx]
     since = since_fn()
-    if label == "전체":
-        print(f"\n  → {label} (전체 기간)")
+    if since == FULL_HISTORY:
+        print(f"\n  → {label} (최대 2년, 6개월 단위 소급)")
     else:
         print(f"\n  → {label} ({since} 이후)")
     return since
 
 
 def _confirm(targets: list[str], since: str | None) -> bool:
-    matched = next((label for label, fn in PERIODS if fn() == since), None)
-    is_all = matched == "전체"
-    period_label = matched or (since and f"{since} 이후") or "전체"
+    if since == FULL_HISTORY:
+        period_label = "전체 (최대 2년, 6개월 단위 소급)"
+    else:
+        matched = next((label for label, fn in PERIODS if fn() == since), None)
+        period_label = matched or (since and f"{since} 이후") or "전체"
 
     print(f"\n{'─' * 42}")
     print(f"  게임 : {', '.join(GAME_NAMES.get(s, s) for s in targets)}")
-    print(f"  기간 : {period_label}" + ("" if is_all or not since else f"  ({since} 이후)"))
+    print(f"  기간 : {period_label}")
     print(f"{'─' * 42}")
 
     ans = input("  실행하시겠습니까? [Y/n] > ").strip().lower()
@@ -273,6 +277,30 @@ def crawl(game_slug: str, since: str | None, data_dir: Path) -> int:
     return len(new_entries)
 
 
+def crawl_full_history(game_slug: str, data_dir: Path, chunk_days: int = 180, max_years: int = 2) -> int:
+    """6개월 단위로 최대 2년 전까지 소급 크롤링. 빈 청크 발생 시 조기 종료."""
+    total = 0
+    today = date.today()
+    limit = today - timedelta(days=max_years * 365)
+
+    chunk_end = today
+    while True:
+        chunk_start = chunk_end - timedelta(days=chunk_days)
+        if chunk_start < limit:
+            chunk_start = limit
+
+        since_str = chunk_start.isoformat()
+        print(f"  [{game_slug}] {since_str} ~ {chunk_end.isoformat()} 구간 수집 중...")
+        added = crawl(game_slug, since=since_str, data_dir=data_dir)
+        total += added
+
+        if added == 0 or chunk_start <= limit:
+            break
+        chunk_end = chunk_start
+
+    return total
+
+
 # ── 진입점 ──────────────────────────────────────────────────
 
 def main():
@@ -323,7 +351,10 @@ def main():
     total = 0
     for game in targets:
         try:
-            total += crawl(game, since=since, data_dir=data_dir)
+            if since == FULL_HISTORY:
+                total += crawl_full_history(game, data_dir=data_dir)
+            else:
+                total += crawl(game, since=since, data_dir=data_dir)
         except Exception as e:
             print(f"  [{game}] 오류: {e}")
 
