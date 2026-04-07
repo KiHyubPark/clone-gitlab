@@ -15,6 +15,7 @@
 | https://worldofwarcraft.blizzard.com | ALLOWED | `wow` | ✓ | 로그인 경로만 차단(/ko-kr/login 등), 패치노트 경로 허용 | 2026-04-07 | 월드 오브 워크래프트 공식 사이트. 패치노트: /ko-kr/news?type=patch-notes |
 | https://nikke-kr.com | ALLOWED | `nikke` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 | 2026-04-07 | 승리의 여신: NIKKE 한국 공식 사이트. 패치노트: /news.html (CMS API 동적 렌더링, col_name=공지사항) |
 | https://www.cookierun-kingdom.com | RESTRICTED | `cookie-run-kingdom` | - | robots.txt 없음 (404) | 2026-04-07 | 패치노트 페이지 없음 — 상세 사유: .claude/pending-games.md |
+| https://forum.nexon.com | ALLOWED | `maple-world` | ✓ | profile/mod 등 내부 경로만 차단, 패치노트 경로 허용 | 2026-04-07 | 메이플 키우기 공식 커뮤니티. 패치노트: /maplestoryidle-kr/board_list?board=6698 (JS 동적 렌더링, Playwright 필요) |
 
 ## API 방식 — Steam News API
 
