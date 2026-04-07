@@ -1,6 +1,6 @@
 # Site Registry
 
-마지막 업데이트: 2026-04-02
+마지막 업데이트: 2026-04-07
 
 ## WEB 방식 — WebFetch HTML 크롤링
 
@@ -12,6 +12,8 @@
 | https://teamfighttactics.leagueoflegends.com | ALLOWED | `tft` | ✓ | 전체 허용 (Allow: /) | 2026-03-30 | 전략적 팀 전투 공식 사이트. 패치노트: /ko-kr/news/game-updates/ |
 | https://playvalorant.com | ALLOWED | `valorant` | ✓ | 전체 허용 (Allow: /) | 2026-03-31 | 발로란트 공식 사이트. 패치노트: /ko-kr/news/game-updates/ |
 | https://crimsondesert.pearlabyss.com | ALLOWED | `crimson-desert` | ✓ | /InGame/ 만 차단, 공지/패치노트 허용 | 2026-04-07 | 붉은사막 한국 공식 사이트. 패치노트: /ko-KR/News/Notice (boardNo 파라미터) |
+| https://worldofwarcraft.blizzard.com | ALLOWED | `wow` | ✓ | 로그인 경로만 차단(/ko-kr/login 등), 패치노트 경로 허용 | 2026-04-07 | 월드 오브 워크래프트 공식 사이트. 패치노트: /ko-kr/news?type=patch-notes |
+| https://nikke-kr.com | ALLOWED | `nikke` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 | 2026-04-07 | 승리의 여신: NIKKE 한국 공식 사이트. 패치노트: /news.html (CMS API 동적 렌더링, col_name=공지사항) |
 
 ## API 방식 — Steam News API
 

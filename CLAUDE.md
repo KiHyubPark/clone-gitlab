@@ -101,6 +101,7 @@ scripts/
 | 리그 오브 레전드 | `leagueoflegends.com` | `riot.py` |
 | 발로란트 | `playvalorant.com` | `riot.py` |
 | 붉은사막 | `crimsondesert.pearlabyss.com` | `crimson_desert.py` |
+| 월드 오브 워크래프트 | `worldofwarcraft.blizzard.com` | `wow.py` |
 
 ### Steam API 방식
 
