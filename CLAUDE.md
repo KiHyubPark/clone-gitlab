@@ -64,6 +64,9 @@ game-selector 에이전트
   3. scripts/crawlers/ 에 크롤러 추가 (필요 시)
   4. patch/src/lib/patch-notes.ts GAME_META에 추가
   5. CLAUDE.md 등록된 게임 테이블 업데이트
+  6. 초기 데이터 수집 — 1달치 스크립트 실행:
+     cd /Users/parker/workspace/clone/gitlab
+     python scripts/crawl.py {game-slug} --since $(date -v-1m +%Y-%m-%d)
 ```
 
 ### 탐색/임시 크롤링 — 에이전트
@@ -102,6 +105,7 @@ scripts/
 | 발로란트 | `playvalorant.com` | `riot.py` |
 | 붉은사막 | `crimsondesert.pearlabyss.com` | `crimson_desert.py` |
 | 월드 오브 워크래프트 | `worldofwarcraft.blizzard.com` | `wow.py` |
+| 승리의 여신: NIKKE | `nikke-kr.com` | `nikke.py` |
 
 ### Steam API 방식
 

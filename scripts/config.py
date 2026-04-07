@@ -12,4 +12,5 @@ GAMES = {
     "valorant":         {"crawler": "riot",     "game": "valorant"},
     "overwatch":        {"crawler": "overwatch"},
     "wow":              {"crawler": "wow"},
+    "nikke":            {"crawler": "nikke"},
 }

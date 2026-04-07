@@ -12,7 +12,7 @@ LIST_URL = BASE_URL + "/ko-kr/news?type=patch-notes&page={page}"
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; patch-crawler/1.0)"}
 
-SCRIPT_RE = re.compile(r'<script[^>]*>\s*var model\s*=\s*(.+?)\s*</script>', re.DOTALL)
+MODEL_START_RE = re.compile(r'<script[^>]*id=["\']model["\'][^>]*>\s*model\s*=\s*\{')
 
 
 def _fetch(url: str) -> str:
@@ -21,15 +21,31 @@ def _fetch(url: str) -> str:
         return resp.read().decode("utf-8", errors="replace")
 
 
-def _parse_blogs(html: str) -> list[dict]:
-    m = SCRIPT_RE.search(html)
+def _extract_model_json(html: str) -> dict | None:
+    """<script id="model">model = {...}</script> 에서 JSON 추출 (브레이스 카운터 방식)."""
+    m = MODEL_START_RE.search(html)
     if not m:
+        return None
+    start = m.end() - 1  # { 위치
+    depth = 0
+    for i in range(start, len(html)):
+        if html[i] == "{":
+            depth += 1
+        elif html[i] == "}":
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(html[start:i + 1])
+                except json.JSONDecodeError:
+                    return None
+    return None
+
+
+def _parse_blogs(html: str) -> list[dict]:
+    model = _extract_model_json(html)
+    if not model:
         return []
-    try:
-        model = json.loads(m.group(1))
-        return model.get("blogList", {}).get("blogs", [])
-    except (json.JSONDecodeError, AttributeError):
-        return []
+    return model.get("blogList", {}).get("blogs", [])
 
 
 def fetch(since: str | None = None) -> list[dict]:
