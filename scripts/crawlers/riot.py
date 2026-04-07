@@ -1,4 +1,4 @@
-"""Riot Games 사이트 크롤러 — LOL, TFT, 발로란트
+"""Riot Games 사이트 크롤러 — LOL, 발로란트
 
 구조: props.pageProps.page.blades[n(type=articleCardGrid)].items
 필드: title, publishedAt, action.payload.url (weblink만), category.machineName
@@ -10,10 +10,6 @@ import urllib.request
 RIOT_GAMES = {
     "lol": {
         "base_url": "https://www.leagueoflegends.com",
-        "list_path": "/ko-kr/news/game-updates/",
-    },
-    "tft": {
-        "base_url": "https://teamfighttactics.leagueoflegends.com",
         "list_path": "/ko-kr/news/game-updates/",
     },
     "valorant": {

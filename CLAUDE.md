@@ -16,7 +16,7 @@
 
 ```bash
 python scripts/crawl.py                         # 전체 게임
-python scripts/crawl.py lol tft                # 특정 게임만
+python scripts/crawl.py lol valorant           # 특정 게임만
 python scripts/crawl.py --since 2026-04-01     # 날짜 이후만
 python scripts/crawl.py --data-dir /path/data  # 저장 경로 직접 지정
 PATCH_DATA_DIR=/path/data python scripts/crawl.py  # 환경변수로 지정
@@ -89,8 +89,8 @@ scripts/
 | 하스스톤 | `hearthstone.blizzard.com` | `blizzard.py` |
 | 오버워치 | `overwatch.blizzard.com` | `overwatch.py` |
 | 리그 오브 레전드 | `leagueoflegends.com` | `riot.py` |
-| 전략적 팀 전투 | `teamfighttactics.leagueoflegends.com` | `riot.py` |
 | 발로란트 | `playvalorant.com` | `riot.py` |
+| 붉은사막 | `crimsondesert.pearlabyss.com` | `crimson_desert.py` |
 
 ### Steam API 방식
 
@@ -99,7 +99,6 @@ scripts/
 | 엘든링 | 1245620 | `elden-ring` |
 | Slay the Spire 2 | 2868840 | `slay-the-spire-2` |
 | 배틀그라운드 | 578080 | `pubg` |
-| 붉은사막 | 3321460 | `crimson-desert` |
 
 ## 저장 데이터 형식
 

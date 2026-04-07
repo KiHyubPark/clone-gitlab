@@ -1,6 +1,6 @@
 # Site Registry
 
-마지막 업데이트: 2026-03-31
+마지막 업데이트: 2026-04-02
 
 ## WEB 방식 — WebFetch HTML 크롤링
 
@@ -11,6 +11,7 @@
 | https://www.leagueoflegends.com | ALLOWED | `lol` | ✓ | 전체 허용 (Allow: /) | 2026-03-30 | 리그 오브 레전드 공식 사이트. 패치노트: /ko-kr/news/game-updates/ |
 | https://teamfighttactics.leagueoflegends.com | ALLOWED | `tft` | ✓ | 전체 허용 (Allow: /) | 2026-03-30 | 전략적 팀 전투 공식 사이트. 패치노트: /ko-kr/news/game-updates/ |
 | https://playvalorant.com | ALLOWED | `valorant` | ✓ | 전체 허용 (Allow: /) | 2026-03-31 | 발로란트 공식 사이트. 패치노트: /ko-kr/news/game-updates/ |
+| https://crimsondesert.pearlabyss.com | ALLOWED | `crimson-desert` | ✓ | /InGame/ 만 차단, 공지/패치노트 허용 | 2026-04-07 | 붉은사막 한국 공식 사이트. 패치노트: /ko-KR/News/Notice (boardNo 파라미터) |
 
 ## API 방식 — Steam News API
 
@@ -21,3 +22,4 @@ API 엔드포인트: `https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?
 |------|------|-------|------------|------|--------|------|
 | 엘든링 | ALLOWED | 1245620 | elden-ring | ✓ | 2026-03-31 | API 키 불필요. patchnotes 태그 필터 사용 |
 | Slay the Spire 2 | ALLOWED | 2868840 | slay-the-spire-2 | ✓ | 2026-03-31 | API 키 불필요. patchnotes 태그 필터 사용. Early Access 출시(2026-03-05) |
+| 배틀그라운드 (PUBG) | ALLOWED | 578080 | `pubg` | ✓ | 2026-04-02 | API 키 불필요. patchnotes 태그 필터 사용 |
