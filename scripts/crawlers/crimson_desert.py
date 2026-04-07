@@ -32,12 +32,7 @@ def _fetch(url: str) -> str:
 def _get_board_nos() -> list[str]:
     """목록 페이지에서 boardNo 목록을 순서대로 추출한다 (중복 제거)."""
     html = _fetch(LIST_URL)
-    seen: dict[str, bool] = {}
-    for m in BOARD_RE.finditer(html):
-        no = m.group(1)
-        if no not in seen:
-            seen[no] = True
-    return list(seen.keys())
+    return list(dict.fromkeys(m.group(1) for m in BOARD_RE.finditer(html)))
 
 
 def _get_title(html: str) -> str:
@@ -78,8 +73,9 @@ def fetch(since: str | None = None) -> list[dict]:
     results = []
 
     for board_no in board_nos:
+        url = DETAIL_URL.format(board_no=board_no)
         try:
-            html = _fetch(DETAIL_URL.format(board_no=board_no))
+            html = _fetch(url)
         except Exception:
             continue
 
@@ -91,12 +87,14 @@ def fetch(since: str | None = None) -> list[dict]:
         if not date_str:
             continue
 
-        source = DETAIL_URL.format(board_no=board_no)
+        if since and date_str <= since:
+            break
+
         slug = _to_slug(title, board_no)
         results.append({
             "title": title,
             "published_at": date_str,
-            "source": source,
+            "source": url,
             "slug": slug,
         })
 
