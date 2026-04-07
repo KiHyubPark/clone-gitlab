@@ -13,4 +13,5 @@ GAMES = {
     "overwatch":        {"crawler": "overwatch"},
     "wow":              {"crawler": "wow"},
     "nikke":            {"crawler": "nikke"},
+    "maple-world":      {"crawler": "maple_world"},
 }

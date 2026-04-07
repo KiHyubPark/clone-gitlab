@@ -106,6 +106,7 @@ scripts/
 | 붉은사막 | `crimsondesert.pearlabyss.com` | `crimson_desert.py` |
 | 월드 오브 워크래프트 | `worldofwarcraft.blizzard.com` | `wow.py` |
 | 승리의 여신: NIKKE | `nikke-kr.com` | `nikke.py` |
+| 메이플 키우기 | `forum.nexon.com` | `maple_world.py` |
 
 ### Steam API 방식
 
