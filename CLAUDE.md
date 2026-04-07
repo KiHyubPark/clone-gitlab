@@ -37,13 +37,19 @@ scripts/crawl.py
   ├─ 기존 JSON에서 최신 published_at 자동 감지
   ├─ source URL 기준 중복 제거 (trailing slash 정규화 포함)
   ├─ slug 충돌 시 자동으로 -2, -3 ... 접미사 부여
-  └─ 날짜 오름차순 정렬 후 저장
+  ├─ 날짜 오름차순 정렬 후 저장
+  └─ 전체 기간 선택 시 6개월 단위 청크 소급 (최대 2년, 빈 청크 발생 시 조기 종료)
 
 scripts/crawlers/
-  ├─ steam.py     Steam News API — enddate 기반 배치 페이징, known slug 조기 종료
-  ├─ blizzard.py  Blizzard 비공개 API — 하스스톤 전용
-  ├─ riot.py      __NEXT_DATA__ (articleCardGrid blade) 파싱 — LOL, TFT, 발로란트
-  └─ overwatch.py 월별 HTML 앵커 추출 — 기존 데이터 최신 날짜 기준 해당 월부터만 요청
+  ├─ steam.py        Steam News API — enddate 기반 배치 페이징, known slug 조기 종료
+  ├─ blizzard.py     Blizzard 비공개 API — 하스스톤 전용
+  ├─ riot.py         __NEXT_DATA__ (articleCardGrid blade) 파싱 — LOL, 발로란트
+  ├─ overwatch.py    월별 HTML 앵커 추출 — 기존 데이터 최신 날짜 기준 해당 월부터만 요청
+  ├─ wow.py          HTML <script id="model"> JSON 추출 (브레이스 카운터 방식)
+  ├─ nikke.py        playerinfinite CMS API (POST, x-gameid=16)
+  ├─ crimson_desert.py Pearl Abyss 공지 API
+  ├─ maple_world.py  Nexon Community REST API (board/6698/threads)
+  └─ lost_ark.py     HTML list__title / list__date 파싱, ?page=N 페이지네이션
 
 → patch/data/{game-slug}.json
 ```
@@ -54,9 +60,11 @@ scripts/crawlers/
 "{게임명} 패치노트 추가해줘"
     ↓
 game-selector 에이전트
+  ├─ .claude/pending-games.md 보류 이력 사전 확인
   ├─ 공식 사이트 확인 + robots.txt 검사
   ├─ .claude/site-registry.md 등록 (WEB / Steam API 구분)
-  └─ game-logo 에이전트 → 로고 다운로드
+  ├─ game-logo 에이전트 → 로고 다운로드
+  └─ 등록 불가 시 .claude/pending-games.md에 사유/해제조건 기록
 
 이후 수동 작업:
   1. scripts/config.py GAMES 딕셔너리에 추가
@@ -84,13 +92,18 @@ docs-pipeline → claude-docs-crawler (WEB)
 
 ```
 scripts/
-├── crawl.py          CLI 진입점 — 게임 선택, 중복 제거, 저장
-├── config.py         게임별 크롤러 매핑 + DATA_DIR 경로
+├── crawl.py              CLI 진입점 — 게임 선택, 중복 제거, 저장, 전체 기간 청크 크롤링
+├── config.py             게임별 크롤러 매핑 + DATA_DIR 경로
 └── crawlers/
-    ├── steam.py      Steam News API
-    ├── blizzard.py   Blizzard API (하스스톤)
-    ├── riot.py       Riot Next.js 사이트 (LOL, TFT, 발로란트)
-    └── overwatch.py  오버워치 월별 페이지
+    ├── steam.py          Steam News API
+    ├── blizzard.py       Blizzard API (하스스톤)
+    ├── riot.py           Riot Next.js 사이트 (LOL, 발로란트)
+    ├── overwatch.py      오버워치 월별 페이지
+    ├── wow.py            월드 오브 워크래프트
+    ├── nikke.py          승리의 여신: NIKKE
+    ├── crimson_desert.py 붉은사막
+    ├── maple_world.py    메이플 키우기
+    └── lost_ark.py       로스트아크
 ```
 
 ## 등록된 게임
@@ -157,16 +170,19 @@ patch/src/
 | 항목 | 내용 |
 |------|------|
 | 데이터 로딩 | `getPatchNotes()` — 서버 사이드, `data/*.json` 직접 읽음 |
-| 게임 필터 | 사이드바 버튼 — 전체 또는 특정 게임 선택 |
-| 날짜 필터 | from/to `<input type="date">` — 기본값 오늘 기준 3개월 전 ~ 오늘 |
+| 카테고리 필터 | 전체 / PC / 모바일 버튼 — `GAME_META`의 `category` 필드 기준 |
+| 게임 필터 | 사이드바 버튼 — 전체 또는 특정 게임 선택 (카테고리 필터 연동) |
+| 날짜 필터 | 기간 드롭다운(전체/1개월/3개월/6개월/1년) + from/to date picker — 기본값 3개월 |
 | 카드 표시 | 3컬럼 무한 스크롤 (motion) — 클릭 시 `source` URL로 이동 |
+| 정지 모드 | ⏸ 정지 버튼 — 스크롤 멈추고 전체 목록 탐색 가능 |
 
 ### 새 게임 추가 시 프론트 작업
 
-`patch/src/lib/patch-notes.ts` `GAME_META`에 slug → name/image 추가:
+`patch/src/lib/patch-notes.ts` `GAME_META`에 slug → name/image/category 추가:
 
 ```ts
-"game-slug": { name: "게임 표시명", image: "/games/game-slug.png" },
+"game-slug": { name: "게임 표시명", image: "/games/game-slug.png", category: "pc" },
+// category: "pc" | "mobile"
 ```
 
 로고 이미지는 `patch/public/games/{game-slug}.png`에 위치해야 함.
