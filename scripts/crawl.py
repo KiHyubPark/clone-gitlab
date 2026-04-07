@@ -66,7 +66,7 @@ PERIODS = [
     ("오늘",    lambda: date.today().isoformat()),
     ("1주일",   lambda: (date.today() - timedelta(weeks=1)).isoformat()),
     ("1개월",   lambda: (date.today() - timedelta(days=30)).isoformat()),
-    ("전체",    lambda: None),
+    ("전체",    lambda: "2000-01-01"),
 ]
 
 DIVIDER = "─" * 42
@@ -175,21 +175,21 @@ def _select_period() -> str | None:
 
     label, since_fn = PERIODS[idx]
     since = since_fn()
-    if since:
-        print(f"\n  → {label} ({since} 이후)")
-    else:
+    if label == "전체":
         print(f"\n  → {label} (전체 기간)")
+    else:
+        print(f"\n  → {label} ({since} 이후)")
     return since
 
 
 def _confirm(targets: list[str], since: str | None) -> bool:
-    period_label = next(
-        label for label, fn in PERIODS if fn() == since
-    ) if since else "전체"
+    matched = next((label for label, fn in PERIODS if fn() == since), None)
+    is_all = matched == "전체"
+    period_label = matched or (since and f"{since} 이후") or "전체"
 
     print(f"\n{'─' * 42}")
     print(f"  게임 : {', '.join(GAME_NAMES.get(s, s) for s in targets)}")
-    print(f"  기간 : {period_label}" + (f"  ({since} 이후)" if since else ""))
+    print(f"  기간 : {period_label}" + ("" if is_all or not since else f"  ({since} 이후)"))
     print(f"{'─' * 42}")
 
     ans = input("  실행하시겠습니까? [Y/n] > ").strip().lower()
