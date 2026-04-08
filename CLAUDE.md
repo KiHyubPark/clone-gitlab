@@ -226,3 +226,4 @@ VALUES ('game-slug', '게임 표시명', '/games/game-slug.png', 'pc', NOW());
 | `manage-skills` | 세션 변경사항을 분석하고, 검증 스킬을 생성/업데이트하며, CLAUDE.md를 관리합니다 |
 | `verify-crawler` | 크롤러 등록 정합성 및 구현 규칙 검증 (새 게임 추가/크롤러 수정 후) |
 | `verify-game-registration` | 새 게임 추가 후 전체 등록 정합성 검증 — 크롤러·DB·로고·문서 7곳 한 번에 점검 |
+| `trim-permissions` | settings.local.json 권한 정리 — 중복·아티팩트·일회성 명령어 제거 |
