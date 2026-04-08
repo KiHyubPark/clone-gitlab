@@ -25,12 +25,14 @@ cd /Users/parker/workspace/clone/patch && git push origin main
 ### 정기 업데이트 — 스크립트 (Claude 토큰 0)
 
 ```bash
-python scripts/crawl.py                         # 전체 게임
-python scripts/crawl.py lol valorant           # 특정 게임만
-python scripts/crawl.py --since 2026-04-01     # 날짜 이후만
-python scripts/crawl.py --data-dir /path/data  # 저장 경로 직접 지정
-PATCH_DATA_DIR=/path/data python scripts/crawl.py  # 환경변수로 지정
+./scripts/crawl.py                              # 전체 게임 (shebang으로 venv 자동 사용)
+./scripts/crawl.py lol valorant                # 특정 게임만
+./scripts/crawl.py --since 2026-04-01          # 날짜 이후만
+./scripts/crawl.py --data-dir /path/data       # 저장 경로 직접 지정
+PATCH_DATA_DIR=/path/data ./scripts/crawl.py   # 환경변수로 지정
 ```
+
+> `scripts/crawl.py` shebang이 `.venv/bin/python`을 직접 가리키므로 `source .venv/bin/activate` 없이 실행 가능.
 
 ```
 scripts/crawl.py
@@ -49,7 +51,8 @@ scripts/crawlers/
   ├─ nikke.py        playerinfinite CMS API (POST, x-gameid=16)
   ├─ crimson_desert.py Pearl Abyss 공지 API
   ├─ maple_world.py  Nexon Community REST API (board/6698/threads)
-  └─ lost_ark.py     HTML list__title / list__date 파싱, ?page=N 페이지네이션
+  ├─ lost_ark.py     HTML list__title / list__date 파싱, ?page=N 페이지네이션
+  └─ registry.py     크롤러 디스패처 — crawler 이름 → 모듈 매핑, 새 게임 추가 시 여기만 수정
 
 → patch/data/{game-slug}.json
 ```
@@ -70,11 +73,13 @@ game-selector 에이전트
   1. scripts/config.py GAMES 딕셔너리에 추가
   2. scripts/crawl.py GAME_NAMES 딕셔너리에 추가
   3. scripts/crawlers/ 에 크롤러 추가 (필요 시)
-  4. patch/src/lib/patch-notes.ts GAME_META에 추가
+  4. scripts/crawlers/registry.py _MODULES에 크롤러 추가
   5. CLAUDE.md 등록된 게임 테이블 업데이트
-  6. 초기 데이터 수집 — 1달치 스크립트 실행:
+  6. DB에 게임 INSERT (아래 프론트엔드 섹션 참고)
+  7. /verify-game-registration 스킬로 7곳 등록 정합성 확인
+  8. 초기 데이터 수집 — 1달치 스크립트 실행:
      cd /Users/parker/workspace/clone/patch_crawling
-     python scripts/crawl.py {game-slug} --since $(date -v-1m +%Y-%m-%d)
+     ./scripts/crawl.py {game-slug} --since $(date -v-1m +%Y-%m-%d)
 ```
 
 ### 탐색/임시 크롤링 — 에이전트
@@ -95,6 +100,7 @@ scripts/
 ├── crawl.py              CLI 진입점 — 게임 선택, 중복 제거, 저장, 전체 기간 청크 크롤링
 ├── config.py             게임별 크롤러 매핑 + DATA_DIR 경로
 └── crawlers/
+    ├── registry.py       크롤러 디스패처 — 새 게임 추가 시 여기에 _MODULES 등록
     ├── steam.py          Steam News API
     ├── blizzard.py       Blizzard API (하스스톤)
     ├── riot.py           Riot Next.js 사이트 (LOL, 발로란트)
@@ -219,3 +225,4 @@ VALUES ('game-slug', '게임 표시명', '/games/game-slug.png', 'pc', NOW());
 |-------|---------|
 | `manage-skills` | 세션 변경사항을 분석하고, 검증 스킬을 생성/업데이트하며, CLAUDE.md를 관리합니다 |
 | `verify-crawler` | 크롤러 등록 정합성 및 구현 규칙 검증 (새 게임 추가/크롤러 수정 후) |
+| `verify-game-registration` | 새 게임 추가 후 전체 등록 정합성 검증 — 크롤러·DB·로고·문서 7곳 한 번에 점검 |

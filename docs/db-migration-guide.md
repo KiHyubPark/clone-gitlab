@@ -45,7 +45,9 @@ patch_crawling/
 │   ├── mapper.py             DTO ↔ Entity 변환
 │   ├── repository.py         DB CRUD (INSERT IGNORE)
 │   ├── service.py            비즈니스 로직 (중복 제거, slug 처리)
-│   └── crawl.py              저장 로직을 service/repository로 위임
+│   ├── crawl.py              저장 로직을 service/repository로 위임
+│   └── crawlers/
+│       └── registry.py       크롤러 디스패처 — crawler 이름 → 모듈 매핑
 └── src/main/java/.../
     ├── domain/Game.java
     ├── domain/PatchNote.java

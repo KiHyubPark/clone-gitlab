@@ -32,6 +32,7 @@ argument-hint: "[선택사항: 특정 스킬 이름 또는 집중할 영역]"
 |------|------|---------------|
 | `verify-docs-pipeline` | docs-pipeline 에이전트 출력물 품질 검증 | `.claude/docs-crawler/*.md`, `.claude/docs-crawler/*.html`, `.claude/agents/docs-pipeline.md`, `.claude/agents/claude-docs-crawler.md`, `.claude/agents/md-to-html-converter.md` |
 | `verify-crawler` | 크롤러 등록 정합성 및 구현 규칙 검증 | `scripts/config.py`, `scripts/crawl.py`, `scripts/crawlers/*.py` |
+| `verify-game-registration` | 새 게임 추가 후 전체 등록 정합성 검증 (크롤러+DB+로고+문서) | `scripts/config.py`, `scripts/crawl.py`, `scripts/crawlers/registry.py`, `scripts/crawlers/*.py`, `patch/public/games/*.png`, `CLAUDE.md` |
 
 ## 워크플로우
 

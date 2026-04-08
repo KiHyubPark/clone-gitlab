@@ -19,6 +19,7 @@
 | https://forum.nexon.com | ALLOWED | `maple-world` | ✓ | profile/mod 등 내부 경로만 차단, 패치노트 경로 허용 | 2026-04-07 | 메이플 키우기 공식 커뮤니티. 패치노트: /maplestoryidle-kr/board_list?board=6698 (JS 동적 렌더링, Playwright 필요) |
 | https://baram.nexon.com | ALLOWED | `baram` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 | 2026-04-08 | 바람의나라 공식 사이트. 패치노트: /BaramPatch/List?cateSn=0 (.patch_history > .section 구조, 페이지네이션 /BaramPatch/List/{page}) |
 | https://df.nexon.com | ALLOWED | `dnf` | ✓ | `/?GO=community*` 경로만 차단, 현재 패치노트 경로 허용 | 2026-04-08 | 던전앤파이터 공식 사이트. 패치노트: /community/news/update/list (board_list li.title[data-no] 구조, URL: /community/news/update/{no}) |
+| https://forum.netmarble.com/sena_rebirth | ALLOWED | `7knights-reverse` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 | 2026-04-08 | 세븐나이츠 리버스 공식 포럼. 패치노트: /sena_rebirth/list/10/{page} (업데이트 카테고리, URL: /sena_rebirth/view/10/{id}) |
 
 ## API 방식 — Steam News API
 
