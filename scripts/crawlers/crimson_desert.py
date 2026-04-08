@@ -87,7 +87,7 @@ def fetch(since: str | None = None) -> list[dict]:
         if not date_str:
             continue
 
-        if since and date_str <= since:
+        if since and date_str < since:
             break
 
         slug = _to_slug(title, board_no)

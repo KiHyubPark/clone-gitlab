@@ -59,7 +59,7 @@ def fetch(since: str | None = None) -> list[dict]:
 
             date_str = raw_date.replace(".", "-")  # YYYY.MM.DD → YYYY-MM-DD
 
-            if since and date_str <= since:
+            if since and date_str < since:
                 return results
 
             source = f"{BASE_URL}/News/Notice/Views/{notice_id}"

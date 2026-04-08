@@ -68,7 +68,7 @@ def fetch(since: str | None = None) -> list[dict]:
                 continue
             date_str = datetime.fromtimestamp(int(ts), tz=timezone.utc).strftime("%Y-%m-%d")
 
-            if since and date_str <= since:
+            if since and date_str < since:
                 return results
 
             content_id = item.get("content_id", "")

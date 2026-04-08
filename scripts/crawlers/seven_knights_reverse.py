@@ -76,7 +76,7 @@ def fetch(since: str | None = None) -> list[dict]:
             reg_date = item.get("regDate") or item.get("registDate") or item.get("createDate")
             date_str = _ts_to_date(reg_date) if reg_date else date.today().isoformat()
 
-            if since and date_str <= since:
+            if since and date_str < since:
                 return results
 
             source = ARTICLE_URL.format(article_id=article_id)

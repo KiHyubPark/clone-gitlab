@@ -63,7 +63,7 @@ def fetch(since: str | None = None) -> list[dict]:
             if not date_str:
                 continue
 
-            if since and date_str <= since:
+            if since and date_str < since:
                 return results
 
             source = BASE_URL + "/ko-kr" + item.get("url", "")

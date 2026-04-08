@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/Users/parker/workspace/clone/patch_crawling/.venv/bin/python
 """
 패치노트 크롤러 CLI
 
@@ -43,7 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from config import DATA_DIR as DEFAULT_DATA_DIR, GAMES
-from crawlers import baram, blizzard, crimson_desert, dnf, lost_ark, maple_world, nikke, overwatch, riot, seven_knights_reverse, steam, wow
+from crawlers import registry
 from db import get_session
 import repository
 import service
@@ -210,37 +210,8 @@ def _confirm(targets: list[str], since: str | None) -> bool:
 # ── 크롤링 핵심 로직 ────────────────────────────────────────
 
 def _fetch(game_slug: str, crawl_since: str | None, session) -> list[dict]:
-    """크롤러를 호출하여 원시 데이터를 반환한다. 크롤러 선택 로직만 담당."""
-    config = GAMES[game_slug]
-    crawler = config["crawler"]
-
-    if crawler == "steam":
-        known_slugs = repository.get_existing_slugs(session, game_slug)
-        return steam.fetch(config["appid"], known_slugs=known_slugs)
-    elif crawler == "blizzard":
-        return blizzard.fetch()
-    elif crawler == "riot":
-        return riot.fetch(config["game"])
-    elif crawler == "overwatch":
-        return overwatch.fetch(since=crawl_since)
-    elif crawler == "crimson_desert":
-        return crimson_desert.fetch(since=crawl_since)
-    elif crawler == "wow":
-        return wow.fetch(since=crawl_since)
-    elif crawler == "nikke":
-        return nikke.fetch(since=crawl_since)
-    elif crawler == "maple_world":
-        return maple_world.fetch(since=crawl_since)
-    elif crawler == "lost_ark":
-        return lost_ark.fetch(since=crawl_since)
-    elif crawler == "baram":
-        return baram.fetch(since=crawl_since)
-    elif crawler == "dnf":
-        return dnf.fetch(since=crawl_since)
-    elif crawler == "seven_knights_reverse":
-        return seven_knights_reverse.fetch(since=crawl_since)
-    else:
-        raise ValueError(f"알 수 없는 크롤러: {crawler}")
+    """크롤러를 호출하여 원시 데이터를 반환한다."""
+    return registry.fetch(game_slug, GAMES[game_slug], crawl_since, session)
 
 
 def crawl(game_slug: str, since: str | None, data_dir: Path) -> int:
