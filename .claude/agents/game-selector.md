@@ -7,6 +7,14 @@ color: blue
 
 게임 패치노트 크롤링 대상을 선정하고, 공식 사이트의 크롤링 가능 여부를 확인한 뒤 site-registry에 등록합니다.
 
+## Step 0 — 타이밍 시작
+
+작업 시작 직후 Bash로 시작 시각을 임시 파일에 기록합니다:
+
+```bash
+date +%s > /tmp/gs_start.txt && date '+%Y-%m-%d %H:%M:%S' >> /tmp/gs_start.txt
+```
+
 ## 사전 확인
 
 작업 전 아래 두 파일을 Read합니다:
@@ -105,6 +113,29 @@ site-registry 등록이 완료된 후, 해당 게임의 `로고` 컬럼을 확�
 
 다음 명령으로 크롤링을 시작할 수 있습니다:
 "{게임명} 패치노트 크롤링해줘"
+```
+
+완료 보고 후 Bash로 소요 시간을 계산하고 `.claude/game-addition-log.md`에 기록합니다:
+
+```bash
+GS_START=$(head -1 /tmp/gs_start.txt)
+GS_END=$(date +%s)
+GS_ELAPSED=$((GS_END - GS_START))
+GS_MIN=$((GS_ELAPSED / 60))
+GS_SEC=$((GS_ELAPSED % 60))
+GS_DATE=$(date '+%Y-%m-%d')
+cat >> /Users/parker/workspace/clone/patch_crawling/.claude/game-addition-log.md << EOF
+
+## {게임명} ($GS_DATE)
+
+| 단계 | 소요 시간 |
+|------|-----------|
+| game-selector (사이트 탐색 + 등록) | ${GS_MIN}분 ${GS_SEC}초 |
+| 크롤러 작성 | - |
+
+비고: -
+EOF
+rm -f /tmp/gs_start.txt
 ```
 
 등록이 불가한 경우:

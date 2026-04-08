@@ -80,6 +80,26 @@ game-selector 에이전트
   8. 초기 데이터 수집 — 1달치 스크립트 실행:
      cd /Users/parker/workspace/clone/patch_crawling
      ./scripts/crawl.py {game-slug} --since $(date -v-1m +%Y-%m-%d)
+
+## 크롤러 작성 타이밍 규칙
+
+크롤러 작성(위 수동 작업 1~5번) 전후에 반드시 Bash로 타이밍을 기록한다.
+
+**시작 시**:
+```bash
+date +%s > /tmp/cw_start.txt
+```
+
+**완료 시** (config.py, crawl.py, registry.py, 크롤러 파일 모두 작성 후):
+```bash
+CW_START=$(cat /tmp/cw_start.txt)
+CW_END=$(date +%s)
+CW_ELAPSED=$((CW_END - CW_START))
+CW_MIN=$((CW_ELAPSED / 60))
+CW_SEC=$((CW_ELAPSED % 60))
+sed -i '' "s/| 크롤러 작성 | - |/| 크롤러 작성 | ${CW_MIN}분 ${CW_SEC}초 |/" /Users/parker/workspace/clone/patch_crawling/.claude/game-addition-log.md
+rm -f /tmp/cw_start.txt
+```
 ```
 
 ### 탐색/임시 크롤링 — 에이전트
