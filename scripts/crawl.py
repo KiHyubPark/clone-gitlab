@@ -43,7 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from config import DATA_DIR as DEFAULT_DATA_DIR, GAMES
-from crawlers import baram, blizzard, crimson_desert, dnf, lost_ark, maple_world, nikke, overwatch, riot, steam, wow
+from crawlers import baram, blizzard, crimson_desert, dnf, lost_ark, maple_world, nikke, overwatch, riot, seven_knights_reverse, steam, wow
 from db import get_session
 import repository
 import service
@@ -65,6 +65,7 @@ GAME_NAMES = {
     "lost-ark":         "로스트아크",
     "baram":            "바람의나라",
     "dnf":              "던전앤파이터",
+    "7knights-reverse": "세븐나이츠 리버스",
 }
 
 # 기간 선택지
@@ -236,6 +237,8 @@ def _fetch(game_slug: str, crawl_since: str | None, session) -> list[dict]:
         return baram.fetch(since=crawl_since)
     elif crawler == "dnf":
         return dnf.fetch(since=crawl_since)
+    elif crawler == "seven_knights_reverse":
+        return seven_knights_reverse.fetch(since=crawl_since)
     else:
         raise ValueError(f"알 수 없는 크롤러: {crawler}")
 

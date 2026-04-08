@@ -105,7 +105,8 @@ scripts/
     ├── maple_world.py    메이플 키우기
     ├── lost_ark.py       로스트아크
     ├── baram.py          바람의나라
-    └── dnf.py            던전앤파이터
+    ├── dnf.py            던전앤파이터
+    └── seven_knights_reverse.py  세븐나이츠 리버스
 ```
 
 ## 등록된 게임
@@ -125,6 +126,7 @@ scripts/
 | 로스트아크 | `lostark.game.onstove.com` | `lost_ark.py` |
 | 바람의나라 | `baram.nexon.com` | `baram.py` |
 | 던전앤파이터 | `df.nexon.com` | `dnf.py` |
+| 세븐나이츠 리버스 | `forum.netmarble.com/sena_rebirth` | `seven_knights_reverse.py` |
 
 ### Steam API 방식
 

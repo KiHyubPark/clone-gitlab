@@ -17,4 +17,5 @@ GAMES = {
     "lost-ark":         {"crawler": "lost_ark"},
     "baram":            {"crawler": "baram"},
     "dnf":              {"crawler": "dnf"},
+    "7knights-reverse": {"crawler": "seven_knights_reverse"},
 }
