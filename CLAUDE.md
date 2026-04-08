@@ -103,7 +103,8 @@ scripts/
     ├── nikke.py          승리의 여신: NIKKE
     ├── crimson_desert.py 붉은사막
     ├── maple_world.py    메이플 키우기
-    └── lost_ark.py       로스트아크
+    ├── lost_ark.py       로스트아크
+    └── baram.py          바람의나라
 ```
 
 ## 등록된 게임
@@ -121,6 +122,7 @@ scripts/
 | 승리의 여신: NIKKE | `nikke-kr.com` | `nikke.py` |
 | 메이플 키우기 | `forum.nexon.com` | `maple_world.py` |
 | 로스트아크 | `lostark.game.onstove.com` | `lost_ark.py` |
+| 바람의나라 | `baram.nexon.com` | `baram.py` |
 
 ### Steam API 방식
 

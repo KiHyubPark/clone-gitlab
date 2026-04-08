@@ -44,7 +44,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from config import DATA_DIR as DEFAULT_DATA_DIR, GAMES
-from crawlers import blizzard, crimson_desert, lost_ark, maple_world, nikke, overwatch, riot, steam, wow
+from crawlers import baram, blizzard, crimson_desert, lost_ark, maple_world, nikke, overwatch, riot, steam, wow
 
 # 게임 표시 이름
 # 게임 표시 이름 (선택 화면 순서)
@@ -61,6 +61,7 @@ GAME_NAMES = {
     "nikke":            "승리의 여신: NIKKE",
     "maple-world":      "메이플 키우기",
     "lost-ark":         "로스트아크",
+    "baram":            "바람의나라",
 }
 
 # 기간 선택지
@@ -257,6 +258,8 @@ def crawl(game_slug: str, since: str | None, data_dir: Path) -> int:
         fetched = maple_world.fetch(since=crawl_since)
     elif crawler == "lost_ark":
         fetched = lost_ark.fetch(since=crawl_since)
+    elif crawler == "baram":
+        fetched = baram.fetch(since=crawl_since)
     else:
         raise ValueError(f"알 수 없는 크롤러: {crawler}")
 

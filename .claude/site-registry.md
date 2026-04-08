@@ -1,6 +1,6 @@
 # Site Registry
 
-마지막 업데이트: 2026-04-07
+마지막 업데이트: 2026-04-08
 
 ## WEB 방식 — WebFetch HTML 크롤링
 
@@ -17,6 +17,7 @@
 | https://lostark.game.onstove.com | ALLOWED | `lost-ark` | ✓ | 전체 허용 (Allow: /) | 2026-04-07 | 로스트아크 한국 공식 사이트. 패치노트: /News/Notice/List (공지사항 목록, "업데이트 내역 안내" 형태로 게시) |
 | https://www.cookierun-kingdom.com | RESTRICTED | `cookie-run-kingdom` | - | robots.txt 없음 (404) | 2026-04-07 | 패치노트 페이지 없음 — 상세 사유: .claude/pending-games.md |
 | https://forum.nexon.com | ALLOWED | `maple-world` | ✓ | profile/mod 등 내부 경로만 차단, 패치노트 경로 허용 | 2026-04-07 | 메이플 키우기 공식 커뮤니티. 패치노트: /maplestoryidle-kr/board_list?board=6698 (JS 동적 렌더링, Playwright 필요) |
+| https://baram.nexon.com | ALLOWED | `baram` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 | 2026-04-08 | 바람의나라 공식 사이트. 패치노트: /BaramPatch/List?cateSn=0 (.patch_history > .section 구조, 페이지네이션 /BaramPatch/List/{page}) |
 
 ## API 방식 — Steam News API
 
