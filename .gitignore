@@ -50,3 +50,4 @@ data/
 .claude/docs-crawler/
 .playwright-mcp/
 __pycache__/
+.venv/

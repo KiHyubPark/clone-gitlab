@@ -104,7 +104,8 @@ scripts/
     ├── crimson_desert.py 붉은사막
     ├── maple_world.py    메이플 키우기
     ├── lost_ark.py       로스트아크
-    └── baram.py          바람의나라
+    ├── baram.py          바람의나라
+    └── dnf.py            던전앤파이터
 ```
 
 ## 등록된 게임
@@ -123,6 +124,7 @@ scripts/
 | 메이플 키우기 | `forum.nexon.com` | `maple_world.py` |
 | 로스트아크 | `lostark.game.onstove.com` | `lost_ark.py` |
 | 바람의나라 | `baram.nexon.com` | `baram.py` |
+| 던전앤파이터 | `df.nexon.com` | `dnf.py` |
 
 ### Steam API 방식
 
@@ -151,40 +153,52 @@ scripts/
 - 중복 기준: `source` URL (날짜 동일해도 URL 다르면 별개 항목으로 저장)
 - slug는 URL 경로 마지막 세그먼트 기준, 충돌 시 `-2`, `-3` 자동 부여
 
+## Spring Boot API
+
+Spring Boot 서버 (`patch_crawling`)가 REST API를 제공합니다.
+
+| 엔드포인트 | 설명 |
+|---|---|
+| `GET /api/patch-notes` | 패치노트 목록 (game, category, from, to, page, size 파라미터) |
+| `GET /api/games` | 게임 목록 (이름순) |
+
+로컬 실행: `./gradlew bootRun` (포트 8080)
+
 ## 프론트엔드 구조 (patch/)
 
 ```
 patch/src/
 ├── app/
 │   ├── layout.tsx          루트 레이아웃
-│   ├── page.tsx            메인 페이지 — getPatchNotes() 호출 후 PatchNotesView 렌더링
+│   ├── page.tsx            메인 페이지
 │   └── globals.css
 ├── components/
 │   └── blocks/
-│       ├── patch-notes-view.tsx   게임 사이드바 + 날짜 필터 + 컬럼 배치
+│       ├── patch-notes-view.tsx   게임 사이드바 + 날짜 필터 + 컬럼 배치 (API 호출)
 │       └── patch-notes-columns.tsx 무한 스크롤 카드 컬럼 (motion)
 └── lib/
-    └── patch-notes.ts      data/*.json 로드 → PatchNote[] 변환
+    └── patch-notes.ts      fetchPatchNotes() / fetchGames() — Spring Boot API 호출
 ```
 
 ### 주요 동작
 
 | 항목 | 내용 |
 |------|------|
-| 데이터 로딩 | `getPatchNotes()` — 서버 사이드, `data/*.json` 직접 읽음 |
-| 카테고리 필터 | 전체 / PC / 모바일 버튼 — `GAME_META`의 `category` 필드 기준 |
-| 게임 필터 | 사이드바 버튼 — 전체 또는 특정 게임 선택 (카테고리 필터 연동) |
+| 데이터 로딩 | Spring Boot API 호출 — 필터 변경 시 재조회 |
+| 카테고리 필터 | 전체 / PC / 모바일 버튼 |
+| 게임 필터 | 사이드바 버튼 — 전체 또는 특정 게임 선택 |
 | 날짜 필터 | 기간 드롭다운(전체/1개월/3개월/6개월/1년) + from/to date picker — 기본값 3개월 |
 | 카드 표시 | 3컬럼 무한 스크롤 (motion) — 클릭 시 `source` URL로 이동 |
 | 정지 모드 | ⏸ 정지 버튼 — 스크롤 멈추고 전체 목록 탐색 가능 |
 
+| 정지 모드 | ⏸ 정지 버튼 — 페이지네이션으로 전체 목록 탐색 가능 |
+
 ### 새 게임 추가 시 프론트 작업
 
-`patch/src/lib/patch-notes.ts` `GAME_META`에 slug → name/image/category 추가:
+`scripts/migrate_json_to_db.py`의 `GAME_META`에 추가 후 재실행:
 
-```ts
-"game-slug": { name: "게임 표시명", image: "/games/game-slug.png", category: "pc" },
-// category: "pc" | "mobile"
+```python
+"game-slug": {"name": "게임 표시명", "image": "/games/game-slug.png", "category": "pc"},
 ```
 
 로고 이미지는 `patch/public/games/{game-slug}.png`에 위치해야 함.

@@ -35,7 +35,6 @@
         5. CLAUDE.md 등록된 게임 테이블 업데이트
 """
 import argparse
-import json
 import os
 import sys
 from datetime import date, timedelta
@@ -44,7 +43,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from config import DATA_DIR as DEFAULT_DATA_DIR, GAMES
-from crawlers import baram, blizzard, crimson_desert, lost_ark, maple_world, nikke, overwatch, riot, steam, wow
+from crawlers import baram, blizzard, crimson_desert, dnf, lost_ark, maple_world, nikke, overwatch, riot, steam, wow
+from db import get_session
+import repository
+import service
 
 # 게임 표시 이름
 # 게임 표시 이름 (선택 화면 순서)
@@ -62,6 +64,7 @@ GAME_NAMES = {
     "maple-world":      "메이플 키우기",
     "lost-ark":         "로스트아크",
     "baram":            "바람의나라",
+    "dnf":              "던전앤파이터",
 }
 
 # 기간 선택지
@@ -205,85 +208,57 @@ def _confirm(targets: list[str], since: str | None) -> bool:
 
 # ── 크롤링 핵심 로직 ────────────────────────────────────────
 
-def _norm(url: str) -> str:
-    return url.rstrip("/")
-
-
-def load(game_slug: str, data_dir: Path) -> tuple[list[dict], set[str], set[str]]:
-    path = data_dir / f"{game_slug}.json"
-    if not path.exists():
-        return [], set(), set()
-    entries = json.loads(path.read_text(encoding="utf-8"))
-    return entries, {_norm(e["source"]) for e in entries}, {e["slug"] for e in entries}
-
-
-def save(game_slug: str, entries: list[dict], data_dir: Path):
-    path = data_dir / f"{game_slug}.json"
-    path.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def _ensure_unique_slug(entry: dict, existing_slugs: set[str]) -> dict:
-    slug = entry["slug"]
-    if slug not in existing_slugs:
-        return entry
-    n = 2
-    while f"{slug}-{n}" in existing_slugs:
-        n += 1
-    return {**entry, "slug": f"{slug}-{n}"}
-
-
-def crawl(game_slug: str, since: str | None, data_dir: Path) -> int:
+def _fetch(game_slug: str, crawl_since: str | None, session) -> list[dict]:
+    """크롤러를 호출하여 원시 데이터를 반환한다. 크롤러 선택 로직만 담당."""
     config = GAMES[game_slug]
-    existing, existing_sources, existing_slugs = load(game_slug, data_dir)
-
-    latest_date = max((e["published_at"] for e in existing), default=None)
-    crawl_since = since or latest_date
-
     crawler = config["crawler"]
+
     if crawler == "steam":
-        fetched = steam.fetch(config["appid"], known_slugs={e["slug"] for e in existing})
+        known_slugs = repository.get_existing_slugs(session, game_slug)
+        return steam.fetch(config["appid"], known_slugs=known_slugs)
     elif crawler == "blizzard":
-        fetched = blizzard.fetch()
+        return blizzard.fetch()
     elif crawler == "riot":
-        fetched = riot.fetch(config["game"])
+        return riot.fetch(config["game"])
     elif crawler == "overwatch":
-        fetched = overwatch.fetch(since=crawl_since)
+        return overwatch.fetch(since=crawl_since)
     elif crawler == "crimson_desert":
-        fetched = crimson_desert.fetch(since=crawl_since)
+        return crimson_desert.fetch(since=crawl_since)
     elif crawler == "wow":
-        fetched = wow.fetch(since=crawl_since)
+        return wow.fetch(since=crawl_since)
     elif crawler == "nikke":
-        fetched = nikke.fetch(since=crawl_since)
+        return nikke.fetch(since=crawl_since)
     elif crawler == "maple_world":
-        fetched = maple_world.fetch(since=crawl_since)
+        return maple_world.fetch(since=crawl_since)
     elif crawler == "lost_ark":
-        fetched = lost_ark.fetch(since=crawl_since)
+        return lost_ark.fetch(since=crawl_since)
     elif crawler == "baram":
-        fetched = baram.fetch(since=crawl_since)
+        return baram.fetch(since=crawl_since)
+    elif crawler == "dnf":
+        return dnf.fetch(since=crawl_since)
     else:
         raise ValueError(f"알 수 없는 크롤러: {crawler}")
 
-    new_entries = []
-    seen_sources = set(existing_sources)
-    seen_slugs = set(existing_slugs)
-    for e in fetched:
-        if _norm(e["source"]) in seen_sources:
-            continue
-        if since and e.get("published_at", "") < since:
-            continue
-        e = _ensure_unique_slug(e, seen_slugs)
-        new_entries.append(e)
-        seen_sources.add(_norm(e["source"]))
-        seen_slugs.add(e["slug"])
 
-    if not new_entries:
-        print(f"  [{game_slug}] 신규 항목 없음")
-        return 0
+def crawl(game_slug: str, since: str | None, data_dir: Path) -> int:
+    session = get_session()
+    try:
+        latest_date = repository.get_latest_date(session, game_slug)
+        crawl_since = since or latest_date
 
-    merged = sorted(existing + new_entries, key=lambda e: e.get("published_at", ""))
-    save(game_slug, merged, data_dir)
-    print(f"  [{game_slug}] +{len(new_entries)}개 → 총 {len(merged)}개")
-    return len(new_entries)
+        fetched = _fetch(game_slug, crawl_since, session)
+        count = service.process_and_export(
+            session, game_slug, fetched, data_dir, since=crawl_since
+        )
+
+        if count == 0:
+            print(f"  [{game_slug}] 신규 항목 없음")
+        else:
+            total = len(repository.find_by_game(session, game_slug))
+            print(f"  [{game_slug}] +{count}개 → 총 {total}개")
+        return count
+    finally:
+        session.close()
 
 
 def crawl_full_history(game_slug: str, data_dir: Path, chunk_days: int = 180, max_years: int = 2) -> int:
