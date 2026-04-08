@@ -18,4 +18,5 @@ GAMES = {
     "baram":            {"crawler": "baram"},
     "dnf":              {"crawler": "dnf"},
     "7knights-reverse": {"crawler": "seven_knights_reverse"},
+    "lineage-classic":  {"crawler": "lineage_classic"},
 }

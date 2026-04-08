@@ -66,6 +66,7 @@ GAME_NAMES = {
     "baram":            "바람의나라",
     "dnf":              "던전앤파이터",
     "7knights-reverse": "세븐나이츠 리버스",
+    "lineage-classic":  "리니지 클래식",
 }
 
 # 기간 선택지

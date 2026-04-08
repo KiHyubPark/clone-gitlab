@@ -153,6 +153,7 @@ scripts/
 | 바람의나라 | `baram.nexon.com` | `baram.py` |
 | 던전앤파이터 | `df.nexon.com` | `dnf.py` |
 | 세븐나이츠 리버스 | `forum.netmarble.com/sena_rebirth` | `seven_knights_reverse.py` |
+| 리니지 클래식 | `lineageclassic.plaync.com` | `lineage_classic.py` |
 
 ### Steam API 방식
 
