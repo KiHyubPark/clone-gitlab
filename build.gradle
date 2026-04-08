@@ -6,7 +6,7 @@ plugins {
 
 group = 'com.clone'
 version = '0.0.1-SNAPSHOT'
-description = 'gitlab'
+description = 'patch_crawling'
 
 java {
     toolchain {

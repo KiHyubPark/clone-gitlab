@@ -6,7 +6,7 @@
 
 | 역할 | 경로 |
 |------|------|
-| 백엔드 크롤러 (현재 프로젝트) | `/Users/parker/workspace/clone/gitlab` |
+| 백엔드 크롤러 (현재 프로젝트) | `/Users/parker/workspace/clone/patch_crawling` |
 | 프론트엔드 (Next.js) | `/Users/parker/workspace/clone/patch` |
 | 크롤링 데이터 저장 | `/Users/parker/workspace/clone/patch/data/` |
 
@@ -14,7 +14,7 @@
 
 ```bash
 # 백엔드 (크롤러)
-cd /Users/parker/workspace/clone/gitlab && git push origin main
+cd /Users/parker/workspace/clone/patch_crawling && git push origin main
 
 # 프론트엔드
 cd /Users/parker/workspace/clone/patch && git push origin main
@@ -73,7 +73,7 @@ game-selector 에이전트
   4. patch/src/lib/patch-notes.ts GAME_META에 추가
   5. CLAUDE.md 등록된 게임 테이블 업데이트
   6. 초기 데이터 수집 — 1달치 스크립트 실행:
-     cd /Users/parker/workspace/clone/gitlab
+     cd /Users/parker/workspace/clone/patch_crawling
      python scripts/crawl.py {game-slug} --since $(date -v-1m +%Y-%m-%d)
 ```
 

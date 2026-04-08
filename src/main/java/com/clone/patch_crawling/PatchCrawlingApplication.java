@@ -1,13 +1,13 @@
-package com.clone.gitlab;
+package com.clone.patch_crawling;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class GitlabApplication {
+public class PatchCrawlingApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(GitlabApplication.class, args);
+        SpringApplication.run(PatchCrawlingApplication.class, args);
     }
 
 }
