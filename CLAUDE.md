@@ -195,10 +195,11 @@ patch/src/
 
 ### 새 게임 추가 시 프론트 작업
 
-`scripts/migrate_json_to_db.py`의 `GAME_META`에 추가 후 재실행:
+DB에 직접 INSERT:
 
-```python
-"game-slug": {"name": "게임 표시명", "image": "/games/game-slug.png", "category": "pc"},
+```sql
+INSERT INTO games (slug, name, image, category, created_at)
+VALUES ('game-slug', '게임 표시명', '/games/game-slug.png', 'pc', NOW());
 ```
 
 로고 이미지는 `patch/public/games/{game-slug}.png`에 위치해야 함.

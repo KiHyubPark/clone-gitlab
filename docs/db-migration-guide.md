@@ -11,7 +11,6 @@
 | Repository | 완료 | `scripts/repository.py` — DB CRUD |
 | Service | 완료 | `scripts/service.py` — 중복 제거 + slug 처리 |
 | crawl.py 리팩터링 | 완료 | service/repository 호출로 전환 |
-| 마이그레이션 스크립트 | 완료 | `scripts/migrate_json_to_db.py` |
 | 의존성 설치 | 완료 | `.venv` + `pip install -r requirements.txt` |
 | Spring Boot API | 완료 | `GET /api/patch-notes`, `GET /api/games` |
 | 프론트엔드 API 전환 | 완료 | Next.js → Spring Boot API 호출 |
@@ -46,7 +45,6 @@ patch_crawling/
 │   ├── mapper.py             DTO ↔ Entity 변환
 │   ├── repository.py         DB CRUD (INSERT IGNORE)
 │   ├── service.py            비즈니스 로직 (중복 제거, slug 처리)
-│   ├── migrate_json_to_db.py 초기 적재 스크립트
 │   └── crawl.py              저장 로직을 service/repository로 위임
 └── src/main/java/.../
     ├── domain/Game.java
