@@ -48,26 +48,8 @@ from db import get_session
 import repository
 import service
 
-# 게임 표시 이름
-# 게임 표시 이름 (선택 화면 순서)
-GAME_NAMES = {
-    "lol":              "리그 오브 레전드",
-    "valorant":         "발로란트",
-    "overwatch":        "오버워치",
-    "hearthstone":      "하스스톤",
-    "elden-ring":       "엘든링",
-    "slay-the-spire-2": "Slay the Spire 2",
-    "pubg":             "배틀그라운드",
-    "crimson-desert":   "붉은사막",
-    "wow":              "월드 오브 워크래프트",
-    "nikke":            "승리의 여신: NIKKE",
-    "maple-world":      "메이플 키우기",
-    "lost-ark":         "로스트아크",
-    "baram":            "바람의나라",
-    "dnf":              "던전앤파이터",
-    "7knights-reverse": "세븐나이츠 리버스",
-    "lineage-classic":  "리니지 클래식",
-}
+# 게임 표시 이름 (선택 화면 순서) — config.py GAMES에서 파생
+GAME_NAMES = {slug: meta["name"] for slug, meta in GAMES.items()}
 
 # 기간 선택지
 PERIODS = [
@@ -218,6 +200,16 @@ def _fetch(game_slug: str, crawl_since: str | None, session) -> list[dict]:
 def crawl(game_slug: str, since: str | None, data_dir: Path) -> int:
     session = get_session()
     try:
+        # games 테이블에 먼저 등록 (FK 제약 선행 조건)
+        meta = GAMES[game_slug]
+        repository.ensure_game_exists(
+            session,
+            slug=game_slug,
+            name=meta["name"],
+            image=meta["image"],
+            category=meta["category"],
+        )
+
         latest_date = repository.get_latest_date(session, game_slug)
         crawl_since = since or latest_date
 

@@ -1,0 +1,99 @@
+package com.clone.patch_crawling.service;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+@Slf4j
+@Service
+public class GameRequestScriptRunner {
+
+    @Value("${game-request.script.python:python3}")
+    private String python;
+
+    @Value("${game-request.script.path:scripts/process_game_requests.py}")
+    private String scriptRelativePath;
+
+    /** true이면 스크립트가 현재 실행 중 — 중복 실행 방지용 */
+    private final AtomicBoolean running = new AtomicBoolean(false);
+
+    /**
+     * process_game_requests.py 를 백그라운드에서 한 번 실행한다.
+     * 이미 실행 중이면 skip — 실행 중인 스크립트가 PENDING을 모두 처리하므로 중복 불필요.
+     * 실행 완료 후 pendingChecker를 통해 새로 쌓인 요청이 있으면 자동 재실행한다.
+     */
+    /**
+     * 스크립트 실행 중 새 요청이 쌓였는지 확인하기 위한 콜백.
+     * GameRequestService에서 주입한다 (순환 의존 방지를 위해 Supplier 사용).
+     */
+    private java.util.function.BooleanSupplier hasPendingChecker = () -> false;
+
+    public void setPendingChecker(java.util.function.BooleanSupplier checker) {
+        this.hasPendingChecker = checker;
+    }
+
+    @Async("scriptExecutor")
+    public void trigger() {
+        if (!running.compareAndSet(false, true)) {
+            log.info("[script] 이미 실행 중 — 이번 트리거 skip (실행 중인 스크립트가 PENDING을 처리함)");
+            return;
+        }
+
+        try {
+            runScript();
+
+            // 스크립트 실행 중 새로 쌓인 PENDING이 있으면 한 번 더 실행
+            if (hasPendingChecker.getAsBoolean()) {
+                log.info("[script] 실행 중 새 요청 감지 — 재실행");
+                runScript();
+            }
+        } finally {
+            running.set(false);
+        }
+    }
+
+    private void runScript() {
+        Path scriptPath = Paths.get(scriptRelativePath).toAbsolutePath();
+        Path projectRoot = scriptPath.getParent().getParent();
+        log.info("[script] 트리거 — {}", scriptPath);
+
+        try {
+            ProcessBuilder pb = new ProcessBuilder(python, scriptPath.toString());
+            pb.redirectErrorStream(true);
+            pb.directory(projectRoot.toFile());
+
+            // 사용자 로컬 bin을 PATH에 보강 (IDE/서비스 실행 환경에서 누락 방지)
+            String home = System.getProperty("user.home", "");
+            if (!home.isEmpty()) {
+                pb.environment().merge("PATH", home + "/.local/bin",
+                        (existing, added) -> added + ":" + existing);
+            }
+
+            Process proc = pb.start();
+
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(proc.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    log.info("[script] {}", line);
+                }
+            }
+
+            int exit = proc.waitFor();
+            if (exit != 0) {
+                log.warn("[script] 비정상 종료 (exit={})", exit);
+            } else {
+                log.info("[script] 완료");
+            }
+        } catch (Exception e) {
+            log.error("[script] 실행 중 오류", e);
+        }
+    }
+}

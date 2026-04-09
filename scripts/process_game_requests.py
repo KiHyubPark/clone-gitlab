@@ -12,14 +12,48 @@ game-selector Claude 에이전트를 실행하고 결과를 업데이트한다.
 
 import argparse
 import json
+import os
+import re
+import shutil
 import subprocess
 import sys
 import time
 import urllib.request
 import urllib.error
+from datetime import date, timedelta
+from pathlib import Path
 
 API_BASE = "http://localhost:8080/api/game-requests"
 POLL_INTERVAL = 30  # seconds
+
+_SCRIPT_DIR = Path(__file__).parent
+
+
+def _find_claude() -> str:
+    """claude CLI 절대 경로를 반환한다. 못 찾으면 FileNotFoundError."""
+    # 1. 환경변수로 오버라이드
+    env_path = os.environ.get("CLAUDE_BIN")
+    if env_path and Path(env_path).is_file():
+        return env_path
+
+    # 2. 현재 PATH에서 탐색
+    found = shutil.which("claude")
+    if found:
+        return found
+
+    # 3. 일반 설치 위치 폴백
+    candidates = [
+        Path.home() / ".local/bin/claude",
+        Path("/usr/local/bin/claude"),
+    ]
+    for c in candidates:
+        if c.is_file():
+            return str(c)
+
+    raise FileNotFoundError(
+        "claude CLI를 찾을 수 없음 — PATH에 claude가 있는지 확인하거나 "
+        "CLAUDE_BIN 환경변수로 경로를 지정하세요"
+    )
 
 
 def api_get(path: str) -> list | dict:
@@ -55,6 +89,7 @@ def classify_fail_reason(output: str) -> str:
 def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, str]:
     """
     game-selector 에이전트를 실행한다.
+    stdout을 실시간으로 출력하면서 동시에 캡처한다.
     반환: (성공 여부, 에이전트 출력)
     """
     prompt_parts = [f"{game_name} 패치노트 추가해줘"]
@@ -65,20 +100,94 @@ def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, st
     prompt = ". ".join(prompt_parts)
 
     print(f"  [agent] 실행: {prompt[:80]}...")
+    print(f"  {'─' * 50}")
+
+    collected: list[str] = []
     try:
-        result = subprocess.run(
-            ["claude", "--agent", "game-selector", "-p", prompt],
-            capture_output=True,
+        claude_bin = _find_claude()
+        print(f"  [agent] claude: {claude_bin}")
+        proc = subprocess.Popen(
+            [claude_bin, "--agent", "game-selector", "--dangerously-skip-permissions", "-p", prompt],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,  # stderr를 stdout으로 합침
             text=True,
-            timeout=300,  # 5분
+            bufsize=1,
         )
-        output = result.stdout + result.stderr
-        success = result.returncode == 0
+
+        deadline = time.monotonic() + 300  # 5분
+        for line in proc.stdout:
+            if time.monotonic() > deadline:
+                proc.kill()
+                collected.append("[timeout]")
+                print("  [agent] 시간 초과 (5분) — 프로세스 종료")
+                break
+            line = line.rstrip("\n")
+            collected.append(line)
+            print(f"  │ {line}")
+
+        proc.wait()
+        print(f"  {'─' * 50}")
+        output = "\n".join(collected)
+        success = proc.returncode == 0
         return success, output
+
     except subprocess.TimeoutExpired:
         return False, "에이전트 실행 시간 초과 (5분)"
-    except FileNotFoundError:
-        return False, "claude CLI를 찾을 수 없음 — PATH를 확인하세요"
+    except FileNotFoundError as e:
+        return False, f"claude CLI를 찾을 수 없음 — {e}"
+
+
+def find_slug_by_name(game_name: str) -> str | None:
+    """game_name으로 GAMES에서 slug를 역탐색한다."""
+    try:
+        sys.path.insert(0, str(_SCRIPT_DIR))
+        from config import GAMES
+        for slug, meta in GAMES.items():
+            if meta.get("name") == game_name:
+                return slug
+    except Exception:
+        pass
+    return None
+
+
+def run_initial_crawl(game_name: str) -> None:
+    """
+    에이전트 성공 후 초기 데이터를 수집한다.
+    3개월치부터 시작해 데이터가 없으면 1개월씩 최대 6개월까지 확장한다.
+    """
+    slug = find_slug_by_name(game_name)
+    if not slug:
+        print(f"  [crawl] GAMES에서 '{game_name}' 슬러그를 찾을 수 없음 — 초기 수집 건너뜀")
+        return
+
+    crawl_script = _SCRIPT_DIR / "crawl.py"
+    today = date.today()
+
+    for months in range(3, 7):  # 3, 4, 5, 6
+        since = (today - timedelta(days=months * 30)).isoformat()
+        print(f"  [crawl] {slug} 초기 수집: {since} 이후 ({months}개월)")
+
+        result = subprocess.run(
+            [sys.executable, str(crawl_script), slug, "--since", since],
+            capture_output=True,
+            text=True,
+        )
+        output = result.stdout + result.stderr
+        for line in output.splitlines():
+            print(f"    {line}")
+
+        # "+N개" 패턴으로 수집 건수 파악
+        match = re.search(r"\+(\d+)개", output)
+        count = int(match.group(1)) if match else 0
+
+        if count > 0:
+            print(f"  [crawl] {slug} 초기 수집 완료 — {months}개월치에서 {count}개 확보")
+            return
+
+        if months < 6:
+            print(f"  [crawl] 수집 결과 없음 — {months + 1}개월로 확장")
+
+    print(f"  [crawl] {slug} 6개월치까지 확인했지만 데이터 없음")
 
 
 def process_pending() -> int:
@@ -119,6 +228,7 @@ def process_pending() -> int:
             if success:
                 api_patch(f"/{req_id}/status", {"status": "DONE"})
                 print(f"  [#{req_id}] 완료")
+                run_initial_crawl(game_name)
             else:
                 fail_reason = classify_fail_reason(output)
                 api_patch(f"/{req_id}/status", {

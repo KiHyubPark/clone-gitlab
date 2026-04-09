@@ -1,6 +1,6 @@
 # Site Registry
 
-마지막 업데이트: 2026-04-08
+마지막 업데이트: 2026-04-09 (stoneage-grow 추가)
 
 ## WEB 방식 — WebFetch HTML 크롤링
 
@@ -21,6 +21,8 @@
 | https://df.nexon.com | ALLOWED | `dnf` | ✓ | `/?GO=community*` 경로만 차단, 현재 패치노트 경로 허용 | 2026-04-08 | 던전앤파이터 공식 사이트. 패치노트: /community/news/update/list (board_list li.title[data-no] 구조, URL: /community/news/update/{no}) |
 | https://forum.netmarble.com/sena_rebirth | ALLOWED | `7knights-reverse` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 | 2026-04-08 | 세븐나이츠 리버스 공식 포럼. 패치노트: /sena_rebirth/list/10/{page} (업데이트 카테고리, URL: /sena_rebirth/view/10/{id}) |
 | https://lineageclassic.plaync.com | ALLOWED | `lineage-classic` | ✓ | 전체 허용 (Allow: /) | 2026-04-08 | 리니지 클래식 공식 사이트. 패치노트: /ko-kr/board/update/list (업데이트 게시판, URL: /ko-kr/board/update/view?articleId={id}) |
+| https://mabinogimobile.nexon.com | ALLOWED | `mabinogi-mobile` | ✓ | robots.txt 없음 (302 리다이렉트) — 명시적 차단 없음 | 2026-04-09 | 마비노기 모바일 공식 사이트. 패치노트: /News/Update (업데이트 목록, 페이지네이션 포함) |
+| https://forum.netmarble.com/stoneage | ALLOWED | `stoneage-grow` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 (세븐나이츠 리버스와 동일 도메인) | 2026-04-09 | 스톤에이지 키우기 공식 포럼. 패치노트: /stoneage/list/6 (공지사항, API: /api/game/stonkey/official/forum/stoneage/article/list?menuSeq=6) |
 
 ## API 방식 — Steam News API
 

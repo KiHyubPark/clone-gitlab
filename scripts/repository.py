@@ -7,8 +7,20 @@ from sqlalchemy import select
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.orm import Session
 
-from models import PatchNote
+from models import Game, PatchNote
 import mapper
+
+
+def ensure_game_exists(session: Session, slug: str, name: str, image: str, category: str) -> None:
+    """games 테이블에 해당 slug가 없으면 INSERT. 이미 있으면 무시."""
+    stmt = mysql_insert(Game).values(
+        slug=slug,
+        name=name,
+        image=image,
+        category=category,
+    ).prefix_with("IGNORE")
+    session.execute(stmt)
+    session.commit()
 
 
 def upsert_batch(session: Session, game_slug: str, entities: list[PatchNote]) -> int:
