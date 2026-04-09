@@ -248,3 +248,4 @@ VALUES ('game-slug', '게임 표시명', '/games/game-slug.png', 'pc', NOW());
 | `verify-crawler` | 크롤러 등록 정합성 및 구현 규칙 검증 (새 게임 추가/크롤러 수정 후) |
 | `verify-game-registration` | 새 게임 추가 후 전체 등록 정합성 검증 — 크롤러·DB·로고·문서 7곳 한 번에 점검 |
 | `trim-permissions` | settings.local.json 권한 정리 — 중복·아티팩트·일회성 명령어 제거 |
+| `verify-spring-boot-architecture` | Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure Service / DTO record / MapStruct 패턴 준수 여부 확인 |

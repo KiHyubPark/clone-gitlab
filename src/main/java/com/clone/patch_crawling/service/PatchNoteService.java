@@ -2,8 +2,11 @@ package com.clone.patch_crawling.service;
 
 import com.clone.patch_crawling.domain.Game;
 import com.clone.patch_crawling.domain.PatchNote;
+import com.clone.patch_crawling.dto.GameResponse;
 import com.clone.patch_crawling.dto.PageResponse;
 import com.clone.patch_crawling.dto.PatchNoteResponse;
+import com.clone.patch_crawling.mapper.GameMapper;
+import com.clone.patch_crawling.mapper.PatchNoteMapper;
 import com.clone.patch_crawling.repository.GameRepository;
 import com.clone.patch_crawling.repository.PatchNoteRepository;
 import jakarta.persistence.criteria.Join;
@@ -24,6 +27,8 @@ public class PatchNoteService {
 
     private final PatchNoteRepository patchNoteRepository;
     private final GameRepository gameRepository;
+    private final PatchNoteMapper patchNoteMapper;
+    private final GameMapper gameMapper;
 
     public PageResponse<PatchNoteResponse> getPatchNotes(
             String gameSlug,
@@ -42,12 +47,14 @@ public class PatchNoteService {
 
         return PageResponse.from(
                 patchNoteRepository.findAll(spec, pageable)
-                        .map(PatchNoteResponse::from)
+                        .map(patchNoteMapper::toResponse)
         );
     }
 
-    public List<Game> getGames() {
-        return gameRepository.findAll(Sort.by("name"));
+    public List<GameResponse> getGames() {
+        return gameRepository.findAll(Sort.by("name")).stream()
+                .map(gameMapper::toResponse)
+                .toList();
     }
 
     private Specification<PatchNote> byGameSlug(String gameSlug) {
