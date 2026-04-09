@@ -27,6 +27,10 @@ description: Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure S
 | `src/main/java/com/clone/patch_crawling/controller/GameRequestController.java` | 게임 요청 컨트롤러 |
 | `src/main/java/com/clone/patch_crawling/service/PatchNoteService.java` | 패치노트 서비스 |
 | `src/main/java/com/clone/patch_crawling/service/GameRequestService.java` | 게임 요청 서비스 |
+| `src/main/java/com/clone/patch_crawling/service/GameRequestScriptRunner.java` | 게임 요청 스크립트 실행기 |
+| `src/main/java/com/clone/patch_crawling/config/AsyncConfig.java` | 비동기 스레드풀 설정 |
+| `src/main/java/com/clone/patch_crawling/exception/TooManyRequestsException.java` | 요청 한도 초과 예외 |
+| `src/main/java/com/clone/patch_crawling/repository/PendingGameRequestRepository.java` | 게임 요청 JPA 리포지토리 |
 | `src/main/java/com/clone/patch_crawling/dto/PatchNoteResponse.java` | 패치노트 응답 DTO |
 | `src/main/java/com/clone/patch_crawling/dto/GameRequestResponse.java` | 게임 요청 응답 DTO |
 | `src/main/java/com/clone/patch_crawling/dto/GameRequestCreateDto.java` | 게임 요청 생성 DTO |

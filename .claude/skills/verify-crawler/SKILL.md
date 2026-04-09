@@ -41,6 +41,7 @@ description: 크롤러 등록 정합성 및 구현 규칙 검증. 새 게임 추
 | `scripts/crawlers/dnf.py` | 던전앤파이터 크롤러 |
 | `scripts/crawlers/seven_knights_reverse.py` | 세븐나이츠 리버스 크롤러 |
 | `scripts/crawlers/lineage_classic.py` | 리니지 클래식 크롤러 |
+| `scripts/crawlers/mabinogi_mobile.py` | 마비노기 모바일 크롤러 |
 
 ## Workflow
 
