@@ -225,6 +225,16 @@ GameRequestService.create()
 
 **failReason 분류**: `LOGIN_REQUIRED` / `ROBOTS_BLOCKED` / `NO_PATCH_PAGE` / `UNKNOWN`
 
+> **왜 Claude CLI를 다시 호출하는가**
+>
+> 게임 등록은 단순 스크립트로 대체할 수 없다.
+> 각 게임의 패치노트 사이트는 HTML 구조 / API 방식 / 인증 방식이 전부 다르기 때문에,
+> 크롤러 코드(`scripts/crawlers/새게임.py`)를 매번 분석해서 새로 작성해야 한다.
+> 이 작업은 AI(game-selector 에이전트)만 수행할 수 있으며 미리 스크립트화가 불가능하다.
+>
+> - `process_game_requests.py` → **큐 관리자**: 어떤 게임을 등록할지 추적
+> - `game-selector` 에이전트  → **실행자**: 사이트 분석 + 크롤러 코드 생성 + DB INSERT
+
 ### 레이트 리밋 설정 (application.yml)
 
 ```yaml

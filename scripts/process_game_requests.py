@@ -8,6 +8,26 @@ game-selector Claude 에이전트를 실행하고 결과를 업데이트한다.
 실행:
     python scripts/process_game_requests.py            # 한 번만 실행
     python scripts/process_game_requests.py --watch    # 30초 간격 반복 실행
+
+━━━ 왜 Claude CLI를 다시 호출하는가 ━━━
+
+게임 등록은 단순 스크립트로 처리할 수 없다.
+각 게임마다 패치노트 사이트의 HTML 구조 / API 방식 / 인증 방식이 전부 다르기 때문에
+크롤러 코드(scripts/crawlers/새게임.py)를 매번 새로 분석·작성해야 한다.
+
+  이 스크립트(process_game_requests.py)  →  큐 관리자: 어떤 게임을 등록할지 추적
+  game-selector 에이전트                →  실행자: 사이트 분석 + 크롤러 코드 생성 + DB INSERT
+
+game-selector 에이전트가 수행하는 작업:
+  1. 공식 사이트 접속 → 패치노트 페이지 구조 파악
+  2. robots.txt 확인
+  3. 크롤러 코드 작성 (scripts/crawlers/새게임.py)  ← AI 없이 불가
+  4. config.py / crawl.py / registry.py 수정        ← AI 없이 불가
+  5. DB INSERT (games 테이블)
+  6. 로고 이미지 다운로드
+
+3~4번은 사이트마다 다른 코드를 생성해야 하므로 반드시 Claude AI가 필요하다.
+직접 실행 가능한 스크립트로 대체하지 말 것.
 """
 
 import argparse
@@ -91,6 +111,10 @@ def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, st
     game-selector 에이전트를 실행한다.
     stdout을 실시간으로 출력하면서 동시에 캡처한다.
     반환: (성공 여부, 에이전트 출력)
+
+    NOTE: 게임 등록은 사이트마다 크롤러 코드를 새로 작성해야 하므로
+          반드시 Claude AI(game-selector 에이전트)를 통해 처리해야 한다.
+          단순 Python 스크립트 호출로 대체하지 말 것 — 모듈 파일 상단 docstring 참고.
     """
     prompt_parts = [f"{game_name} 패치노트 추가해줘"]
     if site_url:
