@@ -19,7 +19,7 @@ public class PendingGameRequest {
     @Column(nullable = false)
     private String gameName;
 
-    @Column(nullable = false)
+    @Column
     private String siteUrl;
 
     private String memo;
