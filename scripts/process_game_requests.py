@@ -211,17 +211,59 @@ def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, st
         return False, f"claude CLI를 찾을 수 없음 — {e}"
 
 
+def _load_games() -> dict:
+    """core/config.py를 모듈 캐시 없이 직접 로드하여 GAMES를 반환한다.
+
+    에이전트 실행 직후 파일이 변경되었을 수 있으므로 importlib으로 캐시를 우회한다.
+    """
+    import importlib.util
+    config_path = _SCRIPT_DIR / "core" / "config.py"
+    spec = importlib.util.spec_from_file_location("core.config_fresh", config_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.GAMES
+
+
 def find_slug_by_name(game_name: str) -> str | None:
     """game_name으로 GAMES에서 slug를 역탐색한다."""
     try:
-        sys.path.insert(0, str(_SCRIPT_DIR))
-        from core.config import GAMES
-        for slug, meta in GAMES.items():
+        for slug, meta in _load_games().items():
             if meta.get("name") == game_name:
                 return slug
     except Exception:
         pass
     return None
+
+
+def check_registration(game_name: str) -> tuple[bool, str]:
+    """에이전트 실행 후 실제 등록 여부를 크롤러 파일로 검증한다.
+
+    성공 기준:
+      1. config.py GAMES에 해당 game_name의 slug가 존재한다.
+      2. GAMES[slug]['crawler']에 대응하는 .py 파일이 scripts/crawlers/ 에 존재한다.
+         (steam.py / blizzard.py / riot.py 같은 공용 크롤러도 여기에 포함되므로
+          신규 게임이든 공용 크롤러 게임이든 동일하게 체크 가능)
+
+    반환: (성공 여부, 사유 메시지)
+    """
+    try:
+        games = _load_games()
+    except Exception as e:
+        return False, f"config.py 로드 실패: {e}"
+
+    slug = next((s for s, m in games.items() if m.get("name") == game_name), None)
+    if not slug:
+        return False, f"config.py GAMES에 '{game_name}' 미등록"
+
+    crawler = games[slug].get("crawler", "")
+    if not crawler:
+        return False, f"GAMES['{slug}']에 crawler 필드 없음"
+
+    crawler_file = _SCRIPT_DIR / "crawlers" / f"{crawler}.py"
+    if not crawler_file.exists():
+        return False, f"크롤러 파일 없음: scripts/crawlers/{crawler}.py"
+
+    return True, f"slug={slug}, crawler={crawler}.py"
 
 
 def run_initial_crawl(game_name: str) -> None:
@@ -326,8 +368,10 @@ def process_pending() -> int:
 
         # ── Step 2: 에이전트 실행 ─────────────────────────────────────────
         t = _step_start(2, total, _STEPS[1])
-        success, output = run_agent(game_name, site_url, memo)
-        agent_note = "성공" if success else "실패"
+        _, output = run_agent(game_name, site_url, memo)
+        # CLI exit code 대신 크롤러 파일/config 등록 여부로 실제 성공 판단
+        success, reg_note = check_registration(game_name)
+        agent_note = f"성공 ({reg_note})" if success else f"실패 ({reg_note})"
         _step_done(2, total, _STEPS[1], t, agent_note)
 
         # ── Step 3: 결과 상태 업데이트 ────────────────────────────────────
