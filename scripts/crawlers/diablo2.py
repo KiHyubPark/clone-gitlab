@@ -1,0 +1,77 @@
+"""디아블로 II: 레저렉션 크롤러 — Blizzard News API
+
+API: news.blizzard.com/ko-kr/api/news/diablo2?taggedWith=patch-notes
+  - 최신 24개 아이템 반환 (페이지네이션 없음)
+  - cxpProductId=blt54fbd3787a705054 필터링으로 D2R 기사만 추출
+  - 제목에 '패치 노트' 포함 여부로 패치노트 기사만 선별
+"""
+import json
+import re
+import urllib.request
+from urllib.parse import urlparse, unquote
+
+API_URL = (
+    "https://news.blizzard.com/ko-kr/api/news/diablo2"
+    "?taggedWith=patch-notes"
+)
+D2R_PRODUCT_ID = "blt54fbd3787a705054"
+
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; patch-crawler/1.0)"}
+
+# 제목에서 slug용 문자 정제
+_SLUG_CLEAN = re.compile(r"[^\w가-힣a-zA-Z0-9]+")
+
+
+def _make_slug(title: str, news_slug: str) -> str:
+    """newsSlug(URL 경로 기반)를 우선 사용, 없으면 제목에서 생성."""
+    if news_slug and re.match(r"^[\w\-]+$", news_slug):
+        return news_slug[:80]
+    # newsSlug가 URL 인코딩되어 있는 경우 정제
+    decoded = unquote(news_slug or title)
+    return _SLUG_CLEAN.sub("-", decoded.strip())[:80].strip("-")
+
+
+def fetch(since: str | None = None) -> list[dict]:
+    req = urllib.request.Request(API_URL, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        data = json.loads(resp.read())
+
+    items = data.get("feed", {}).get("contentItems", [])
+
+    results = []
+    for item in items:
+        props = item.get("properties", {})
+
+        # D2R 기사만 수집
+        if props.get("cxpProductId") != D2R_PRODUCT_ID:
+            continue
+
+        title = props.get("title", "").strip()
+
+        # 패치노트 기사만 선별 (이벤트/프로모션 제외)
+        if "패치 노트" not in title and "patch note" not in title.lower():
+            continue
+
+        raw_date = props.get("lastUpdated", "")
+        published_at = raw_date[:10] if raw_date else ""
+        if not published_at:
+            continue
+
+        if since and published_at < since:
+            continue
+
+        news_url = props.get("newsUrl", "")
+        news_slug = props.get("newsSlug", "")
+        slug = _make_slug(title, news_slug)
+
+        # URL 정규화 — trailing slash 제거, URL 인코딩 정제
+        source = news_url.rstrip("/")
+
+        results.append({
+            "title": title,
+            "published_at": published_at,
+            "source": source,
+            "slug": slug,
+        })
+
+    return results

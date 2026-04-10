@@ -133,7 +133,8 @@ scripts/
     ├── baram.py          바람의나라
     ├── dnf.py            던전앤파이터
     ├── seven_knights_reverse.py  세븐나이츠 리버스
-    └── mabinogi_mobile.py  마비노기 모바일
+    ├── mabinogi_mobile.py  마비노기 모바일
+    └── diablo2.py          디아블로 II: 레저렉션
 ```
 
 ## 등록된 게임
@@ -156,6 +157,7 @@ scripts/
 | 세븐나이츠 리버스 | `forum.netmarble.com/sena_rebirth` | `seven_knights_reverse.py` |
 | 리니지 클래식 | `lineageclassic.plaync.com` | `lineage_classic.py` |
 | 마비노기 모바일 | `mabinogimobile.nexon.com` | `mabinogi_mobile.py` |
+| 디아블로 II: 레저렉션 | `news.blizzard.com` | `diablo2.py` |
 
 ### Steam API 방식
 

@@ -21,4 +21,5 @@ GAMES = {
     "7knights-reverse": {"crawler": "seven_knights_reverse",       "name": "세븐나이츠 리버스",       "image": "/games/7knights-reverse.png", "category": "mobile"},
     "lineage-classic":  {"crawler": "lineage_classic",             "name": "리니지 클래식",           "image": "/games/lineage-classic.png",  "category": "pc"},
     "mabinogi-mobile":  {"crawler": "mabinogi_mobile",             "name": "마비노기 모바일",         "image": "/games/mabinogi-mobile.png",  "category": "mobile"},
+    "d2r":              {"crawler": "diablo2",                     "name": "디아블로 II: 레저렉션",    "image": "/games/d2r.png",              "category": "pc"},
 }

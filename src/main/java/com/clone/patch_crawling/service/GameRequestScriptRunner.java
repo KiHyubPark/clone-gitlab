@@ -76,6 +76,9 @@ public class GameRequestScriptRunner {
                         (existing, added) -> added + ":" + existing);
             }
 
+            // Python이 파이프에 연결될 때 stdout을 버퍼링하는 문제 방지 — 실시간 로그 출력용
+            pb.environment().put("PYTHONUNBUFFERED", "1");
+
             Process proc = pb.start();
 
             try (BufferedReader reader = new BufferedReader(
