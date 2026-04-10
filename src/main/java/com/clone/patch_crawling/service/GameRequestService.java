@@ -12,7 +12,9 @@ import com.clone.patch_crawling.repository.PendingGameRequestRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -29,6 +31,9 @@ public class GameRequestService {
 
     @Value("${game-request.rate-limit.max-per-hour:100}")
     private int maxPerHour;
+
+    @Value("${game-request.rate-limit.max-per-ip-per-hour:10}")
+    private int maxPerIpPerHour;
 
     @jakarta.annotation.PostConstruct
     void init() {
@@ -48,16 +53,43 @@ public class GameRequestService {
         log.warn("[recover] PROCESSING 상태 {}개 → FAILED 자동 복구", stuck.size());
     }
 
+    /**
+     * 10분마다 실행 — PROCESSING 상태가 30분 이상 유지된 요청을 자동 복구한다.
+     * 스크립트 타임아웃(5분) + 충분한 여유를 두어 정상 처리 중인 요청은 건드리지 않는다.
+     */
+    @Scheduled(fixedDelay = 10 * 60 * 1000)
     @Transactional
-    public GameRequestResponse create(GameRequestCreateDto dto) {
-        long recentCount = pendingGameRequestRepository.countByCreatedAtAfter(
-                LocalDateTime.now().minusHours(1));
-        if (recentCount >= maxPerHour) {
+    public void detectAndRecoverStuckRequests() {
+        LocalDateTime stuckThreshold = LocalDateTime.now().minusMinutes(30);
+        List<PendingGameRequest> stuck = pendingGameRequestRepository
+                .findByStatusAndUpdatedAtBefore(RequestStatus.PROCESSING, stuckThreshold);
+        if (stuck.isEmpty()) return;
+
+        for (PendingGameRequest req : stuck) {
+            req.markFailed(FailReason.SYSTEM_ERROR, "30분 이상 PROCESSING 상태로 감지되어 자동 복구됨");
+        }
+        log.warn("[monitor] 30분 이상 stuck PROCESSING {}개 자동 복구", stuck.size());
+    }
+
+    @Transactional(isolation = Isolation.SERIALIZABLE)
+    public GameRequestResponse create(GameRequestCreateDto dto, String clientIp) {
+        LocalDateTime since = LocalDateTime.now().minusHours(1);
+
+        long globalCount = pendingGameRequestRepository.countByCreatedAtAfter(since);
+        if (globalCount >= maxPerHour) {
             throw new TooManyRequestsException(
-                    "1시간 내 요청 한도(" + maxPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
+                    "1시간 내 전체 요청 한도(" + maxPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
         }
 
-        PendingGameRequest entity = PendingGameRequest.create(dto.gameName(), dto.siteUrl(), dto.memo());
+        if (clientIp != null && !clientIp.isBlank()) {
+            long ipCount = pendingGameRequestRepository.countByClientIpAndCreatedAtAfter(clientIp, since);
+            if (ipCount >= maxPerIpPerHour) {
+                throw new TooManyRequestsException(
+                        "1시간 내 IP당 요청 한도(" + maxPerIpPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
+            }
+        }
+
+        PendingGameRequest entity = PendingGameRequest.create(dto.gameName(), dto.siteUrl(), dto.memo(), clientIp);
         GameRequestResponse response = gameRequestMapper.toResponse(pendingGameRequestRepository.save(entity));
 
         scriptRunner.trigger();

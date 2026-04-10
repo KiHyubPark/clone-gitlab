@@ -44,6 +44,9 @@ public class GameRequestScriptRunner {
         this.processingRecovery = recovery;
     }
 
+    /** 재실행 루프의 최대 반복 횟수 — 무한 루프 방지용 */
+    private static final int MAX_RUN_ITERATIONS = 5;
+
     @Async("scriptExecutor")
     public void trigger() {
         if (!running.compareAndSet(false, true)) {
@@ -52,12 +55,19 @@ public class GameRequestScriptRunner {
         }
 
         try {
-            runScript();
-
-            // 스크립트 실행 중 새로 쌓인 PENDING이 있으면 한 번 더 실행
-            if (hasPendingChecker.getAsBoolean()) {
-                log.info("[script] 실행 중 새 요청 감지 — 재실행");
+            int iterations = 0;
+            do {
                 runScript();
+                iterations++;
+                if (hasPendingChecker.getAsBoolean()) {
+                    log.info("[script] 실행 후 새 PENDING 감지 — 재실행 ({}/{})", iterations, MAX_RUN_ITERATIONS);
+                } else {
+                    break;
+                }
+            } while (iterations < MAX_RUN_ITERATIONS);
+
+            if (iterations >= MAX_RUN_ITERATIONS) {
+                log.warn("[script] 최대 재실행 횟수({}) 도달 — 다음 트리거 대기", MAX_RUN_ITERATIONS);
             }
         } finally {
             running.set(false);

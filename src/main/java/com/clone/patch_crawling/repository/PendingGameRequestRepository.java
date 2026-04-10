@@ -16,4 +16,8 @@ public interface PendingGameRequestRepository extends JpaRepository<PendingGameR
     long countByStatus(RequestStatus status);
 
     long countByCreatedAtAfter(LocalDateTime since);
+
+    long countByClientIpAndCreatedAtAfter(String clientIp, LocalDateTime since);
+
+    List<PendingGameRequest> findByStatusAndUpdatedAtBefore(RequestStatus status, LocalDateTime before);
 }

@@ -34,16 +34,20 @@ public class PendingGameRequest {
     @Column(columnDefinition = "TEXT")
     private String errorMsg;
 
+    @Column
+    private String clientIp;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
 
-    public static PendingGameRequest create(String gameName, String siteUrl, String memo) {
+    public static PendingGameRequest create(String gameName, String siteUrl, String memo, String clientIp) {
         PendingGameRequest req = new PendingGameRequest();
         req.gameName = gameName;
         req.siteUrl = siteUrl;
         req.memo = memo;
+        req.clientIp = clientIp;
         req.status = RequestStatus.PENDING;
         req.createdAt = LocalDateTime.now();
         req.updatedAt = LocalDateTime.now();
