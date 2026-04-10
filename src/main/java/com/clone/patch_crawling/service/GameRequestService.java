@@ -1,5 +1,6 @@
 package com.clone.patch_crawling.service;
 
+import com.clone.patch_crawling.domain.FailReason;
 import com.clone.patch_crawling.domain.PendingGameRequest;
 import com.clone.patch_crawling.domain.RequestStatus;
 import com.clone.patch_crawling.dto.GameRequestCreateDto;
@@ -9,6 +10,7 @@ import com.clone.patch_crawling.exception.TooManyRequestsException;
 import com.clone.patch_crawling.mapper.GameRequestMapper;
 import com.clone.patch_crawling.repository.PendingGameRequestRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GameRequestService {
@@ -31,6 +34,18 @@ public class GameRequestService {
     void init() {
         scriptRunner.setPendingChecker(
                 () -> pendingGameRequestRepository.countByStatus(RequestStatus.PENDING) > 0);
+        scriptRunner.setProcessingRecovery(this::recoverProcessingRequests);
+    }
+
+    /** 스크립트 비정상 종료 시 PROCESSING 상태로 남은 요청을 FAILED로 복구한다. */
+    @Transactional
+    public void recoverProcessingRequests() {
+        List<PendingGameRequest> stuck = pendingGameRequestRepository.findByStatus(RequestStatus.PROCESSING);
+        if (stuck.isEmpty()) return;
+        for (PendingGameRequest req : stuck) {
+            req.markFailed(FailReason.SYSTEM_ERROR, "스크립트 실행 중 오류로 인해 자동 복구됨");
+        }
+        log.warn("[recover] PROCESSING 상태 {}개 → FAILED 자동 복구", stuck.size());
     }
 
     @Transactional

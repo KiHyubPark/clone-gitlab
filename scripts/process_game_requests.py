@@ -94,6 +94,20 @@ def api_patch(path: str, body: dict) -> dict:
         return json.loads(resp.read())
 
 
+def api_patch_with_retry(path: str, body: dict, retries: int = 3, delay: float = 2.0) -> dict:
+    """api_patch를 최대 retries번 재시도한다. 모두 실패하면 마지막 예외를 raise한다."""
+    last_exc: Exception = RuntimeError("재시도 횟수 초과")
+    for attempt in range(retries):
+        try:
+            return api_patch(path, body)
+        except urllib.error.URLError as e:
+            last_exc = e
+            if attempt < retries - 1:
+                print(f"  [retry] 상태 업데이트 재시도 ({attempt + 1}/{retries - 1}): {e}")
+                time.sleep(delay)
+    raise last_exc
+
+
 def classify_fail_reason(output: str) -> str:
     """에이전트 출력에서 실패 사유를 분류한다."""
     lower = output.lower()
@@ -247,22 +261,23 @@ def process_pending() -> int:
         # 에이전트 실행
         success, output = run_agent(game_name, site_url, memo)
 
-        # 결과 업데이트
+        # 결과 업데이트 (네트워크 오류 시 최대 3회 재시도)
         try:
             if success:
-                api_patch(f"/{req_id}/status", {"status": "DONE"})
+                api_patch_with_retry(f"/{req_id}/status", {"status": "DONE"})
                 print(f"  [#{req_id}] 완료")
                 run_initial_crawl(game_name)
             else:
                 fail_reason = classify_fail_reason(output)
-                api_patch(f"/{req_id}/status", {
+                api_patch_with_retry(f"/{req_id}/status", {
                     "status": "FAILED",
                     "failReason": fail_reason,
                     "errorMsg": output[-2000:],  # 최대 2000자
                 })
                 print(f"  [#{req_id}] 실패 — {fail_reason}")
         except urllib.error.URLError as e:
-            print(f"  [error] 결과 업데이트 실패: {e}")
+            print(f"  [error] 결과 업데이트 최종 실패 (3회 재시도 후): {e}")
+            print(f"  [error] #{req_id} PROCESSING 상태로 남음 — 서버 재시작 시 자동 복구됨")
 
         processed += 1
 

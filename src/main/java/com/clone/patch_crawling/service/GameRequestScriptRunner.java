@@ -25,18 +25,23 @@ public class GameRequestScriptRunner {
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     /**
-     * process_game_requests.py 를 백그라운드에서 한 번 실행한다.
-     * 이미 실행 중이면 skip — 실행 중인 스크립트가 PENDING을 모두 처리하므로 중복 불필요.
-     * 실행 완료 후 pendingChecker를 통해 새로 쌓인 요청이 있으면 자동 재실행한다.
-     */
-    /**
      * 스크립트 실행 중 새 요청이 쌓였는지 확인하기 위한 콜백.
      * GameRequestService에서 주입한다 (순환 의존 방지를 위해 Supplier 사용).
      */
     private java.util.function.BooleanSupplier hasPendingChecker = () -> false;
 
+    /**
+     * 스크립트 예외 종료 시 PROCESSING 상태 요청을 FAILED로 복구하는 콜백.
+     * GameRequestService에서 주입한다.
+     */
+    private Runnable processingRecovery = () -> {};
+
     public void setPendingChecker(java.util.function.BooleanSupplier checker) {
         this.hasPendingChecker = checker;
+    }
+
+    public void setProcessingRecovery(Runnable recovery) {
+        this.processingRecovery = recovery;
     }
 
     @Async("scriptExecutor")
@@ -96,7 +101,12 @@ public class GameRequestScriptRunner {
                 log.info("[script] 완료");
             }
         } catch (Exception e) {
-            log.error("[script] 실행 중 오류", e);
+            log.error("[script] 실행 중 오류 — PROCESSING 요청 복구 시도", e);
+            try {
+                processingRecovery.run();
+            } catch (Exception recoveryEx) {
+                log.error("[script] PROCESSING 복구 실패", recoveryEx);
+            }
         }
     }
 }
