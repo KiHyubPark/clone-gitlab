@@ -215,7 +215,7 @@ def find_slug_by_name(game_name: str) -> str | None:
     """game_name으로 GAMES에서 slug를 역탐색한다."""
     try:
         sys.path.insert(0, str(_SCRIPT_DIR))
-        from config import GAMES
+        from core.config import GAMES
         for slug, meta in GAMES.items():
             if meta.get("name") == game_name:
                 return slug
@@ -264,6 +264,29 @@ def run_initial_crawl(game_name: str) -> None:
     print(f"  [crawl] {slug} 6개월치까지 확인했지만 데이터 없음")
 
 
+_STEPS = [
+    "상태 변경: PENDING → PROCESSING",
+    "game-selector 에이전트 실행 (사이트 분석 + 크롤러 생성 + DB INSERT + 로고)",
+    "결과 상태 업데이트: DONE / FAILED",
+    "초기 데이터 수집 (3~6개월)",
+]
+
+
+def _elapsed(start: float) -> str:
+    secs = int(time.monotonic() - start)
+    return f"{secs // 60}분 {secs % 60}초" if secs >= 60 else f"{secs}초"
+
+
+def _step_start(num: int, total: int, label: str) -> float:
+    print(f"  [{num}/{total}] {label}")
+    return time.monotonic()
+
+
+def _step_done(num: int, total: int, label: str, start: float, note: str = "") -> None:
+    suffix = f" — {note}" if note else ""
+    print(f"  [{num}/{total}] ✓ {label} ({_elapsed(start)}){suffix}")
+
+
 def process_pending() -> int:
     """PENDING 요청을 처리하고 처리한 건수를 반환한다."""
     try:
@@ -277,6 +300,7 @@ def process_pending() -> int:
         return 0
 
     print(f"[poll] {len(pending)}개 요청 처리 시작")
+    total = len(_STEPS)
 
     processed = 0
     for req in pending:
@@ -286,35 +310,55 @@ def process_pending() -> int:
         memo = req.get("memo") or ""
 
         print(f"\n[#{req_id}] {game_name} ({site_url})")
+        print(f"  진행 순서:")
+        for i, label in enumerate(_STEPS, 1):
+            print(f"    {i}/{total}. {label}")
+        print()
 
-        # PROCESSING으로 변경
+        # ── Step 1: PROCESSING 상태 변경 ──────────────────────────────────
+        t = _step_start(1, total, _STEPS[0])
         try:
             api_patch(f"/{req_id}/status", {"status": "PROCESSING"})
         except urllib.error.URLError as e:
             print(f"  [error] 상태 업데이트 실패: {e}")
             continue
+        _step_done(1, total, _STEPS[0], t)
 
-        # 에이전트 실행
+        # ── Step 2: 에이전트 실행 ─────────────────────────────────────────
+        t = _step_start(2, total, _STEPS[1])
         success, output = run_agent(game_name, site_url, memo)
+        agent_note = "성공" if success else "실패"
+        _step_done(2, total, _STEPS[1], t, agent_note)
 
-        # 결과 업데이트 (네트워크 오류 시 최대 3회 재시도)
+        # ── Step 3: 결과 상태 업데이트 ────────────────────────────────────
+        t = _step_start(3, total, _STEPS[2])
         try:
             if success:
                 api_patch_with_retry(f"/{req_id}/status", {"status": "DONE"})
-                print(f"  [#{req_id}] 완료")
-                run_initial_crawl(game_name)
+                _step_done(3, total, _STEPS[2], t, "DONE")
             else:
                 fail_reason = classify_fail_reason(output)
                 api_patch_with_retry(f"/{req_id}/status", {
                     "status": "FAILED",
                     "failReason": fail_reason,
-                    "errorMsg": output[-2000:],  # 최대 2000자
+                    "errorMsg": output[-2000:],
                 })
+                _step_done(3, total, _STEPS[2], t, f"FAILED ({fail_reason})")
                 print(f"  [#{req_id}] 실패 — {fail_reason}")
+                processed += 1
+                continue
         except urllib.error.URLError as e:
             print(f"  [error] 결과 업데이트 최종 실패 (3회 재시도 후): {e}")
             print(f"  [error] #{req_id} PROCESSING 상태로 남음 — 서버 재시작 시 자동 복구됨")
+            processed += 1
+            continue
 
+        # ── Step 4: 초기 데이터 수집 ──────────────────────────────────────
+        t = _step_start(4, total, _STEPS[3])
+        run_initial_crawl(game_name)
+        _step_done(4, total, _STEPS[3], t)
+
+        print(f"  [#{req_id}] 전체 완료")
         processed += 1
 
     return processed
