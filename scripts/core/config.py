@@ -23,4 +23,5 @@ GAMES = {
     "mabinogi-mobile":  {"crawler": "mabinogi_mobile",             "name": "마비노기 모바일",         "image": "/games/mabinogi-mobile.png",  "category": "mobile"},
     "d2r":              {"crawler": "diablo2",                     "name": "디아블로 II: 레저렉션",    "image": "/games/d2r.png",              "category": "pc"},
     "diablo4":          {"crawler": "diablo4",                     "name": "디아블로 IV",              "image": "/games/diablo4.png",          "category": "pc"},
+    "aion2":            {"crawler": "aion2",                        "name": "아이온2",                  "image": "/games/aion2.png",            "category": "pc"},
 }

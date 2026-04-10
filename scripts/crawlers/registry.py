@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core import repository
 from crawlers import (
-    baram, blizzard, crimson_desert, diablo2, diablo4, dnf, lineage_classic, lost_ark,
+    aion2, baram, blizzard, crimson_desert, diablo2, diablo4, dnf, lineage_classic, lost_ark,
     mabinogi_mobile, maple_world, nikke, overwatch, riot,
     seven_knights_reverse, steam, wow,
 )
@@ -36,6 +36,7 @@ _MODULES = {
     "mabinogi_mobile":       mabinogi_mobile,
     "diablo2":               diablo2,
     "diablo4":               diablo4,
+    "aion2":                 aion2,
 }
 
 

@@ -154,6 +154,7 @@ scripts/
 | 마비노기 모바일 | `mabinogimobile.nexon.com` | `mabinogi_mobile.py` |
 | 디아블로 II: 레저렉션 | `news.blizzard.com` | `diablo2.py` |
 | 디아블로 IV | `diablo4.blizzard.com` | `diablo4.py` |
+| 아이온2 | `aion2.plaync.com` | `aion2.py` |
 
 ### Steam API 방식
 
