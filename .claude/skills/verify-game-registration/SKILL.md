@@ -1,13 +1,13 @@
 ---
 name: verify-game-registration
-description: 새 게임 추가 후 전체 등록 정합성 검증. game-selector 실행 후, 크롤러 작성 후, DB/로고/문서 작업 후 반드시 사용. 7곳의 등록 포인트를 한 번에 점검하여 누락을 방지한다.
+description: 새 게임 추가 후 전체 등록 정합성 검증. game-selector 실행 후, 크롤러 작성 후, DB/로고/문서 작업 후 반드시 사용. 6곳의 등록 포인트를 한 번에 점검하여 누락을 방지한다.
 ---
 
 # 게임 등록 정합성 검증
 
 ## Purpose
 
-1. **크롤러 레이어** — `config.py`, `crawl.py`, `registry.py`, `crawlers/` 파일 등록 여부
+1. **크롤러 레이어** — `config.py`, `registry.py`, `crawlers/` 파일 등록 여부
 2. **DB 레이어** — `games` 테이블에 해당 slug row 존재 여부
 3. **로고** — `patch/public/games/{slug}.png` 파일 존재 여부
 4. **문서** — `CLAUDE.md` 등록된 게임 테이블에 항목 존재 여부
@@ -23,8 +23,7 @@ description: 새 게임 추가 후 전체 등록 정합성 검증. game-selector
 
 | File | Purpose |
 |------|---------|
-| `scripts/config.py` | GAMES 딕셔너리 — slug → 크롤러 매핑 |
-| `scripts/crawl.py` | GAME_NAMES 딕셔너리 — slug → 표시 이름 |
+| `scripts/core/config.py` | GAMES 딕셔너리 — slug → 크롤러 매핑 |
 | `scripts/crawlers/registry.py` | _MODULES 딕셔너리 — 크롤러 이름 → 모듈 |
 | `scripts/crawlers/` | 크롤러 파일 디렉토리 |
 | `/Users/parker/workspace/clone/patch/public/games/` | 게임 로고 이미지 |
@@ -39,26 +38,15 @@ description: 새 게임 추가 후 전체 등록 정합성 검증. game-selector
 ### Step 1: config.py GAMES 등록 확인
 
 ```bash
-grep '"<slug>"' scripts/config.py
+grep '"<slug>"' scripts/core/config.py
 ```
 
 **PASS:** 해당 slug가 GAMES 딕셔너리에 존재  
-**FAIL:** 없음 → `scripts/config.py` GAMES에 추가 필요
+**FAIL:** 없음 → `scripts/core/config.py` GAMES에 추가 필요
 
 ---
 
-### Step 2: crawl.py GAME_NAMES 등록 확인
-
-```bash
-grep '"<slug>"' scripts/crawl.py
-```
-
-**PASS:** GAME_NAMES에 slug와 한국어 이름 존재  
-**FAIL:** 없음 → `GAME_NAMES` 딕셔너리에 추가 필요
-
----
-
-### Step 3: registry.py _MODULES 등록 확인
+### Step 2: registry.py _MODULES 등록 확인
 
 ```bash
 grep '"<crawler-name>"' scripts/crawlers/registry.py
@@ -71,7 +59,7 @@ crawler 이름은 `config.py`의 `"crawler"` 값 기준.
 
 ---
 
-### Step 4: 크롤러 파일 존재 확인
+### Step 3: 크롤러 파일 존재 확인
 
 Steam/blizzard/riot 등 공용 크롤러를 사용하는 경우 이 단계는 생략한다.
 
@@ -84,7 +72,7 @@ ls scripts/crawlers/<crawler-name>.py 2>/dev/null || echo "MISSING"
 
 ---
 
-### Step 5: DB games 테이블 확인
+### Step 4: DB games 테이블 확인
 
 venv가 활성화된 상태에서 실행해야 한다 (`source .venv/bin/activate`).
 
@@ -109,7 +97,7 @@ VALUES ('<slug>', '<표시명>', '/games/<slug>.png', 'pc', NOW());
 
 ---
 
-### Step 6: 로고 이미지 확인
+### Step 5: 로고 이미지 확인
 
 ```bash
 ls /Users/parker/workspace/clone/patch/public/games/<slug>.png 2>/dev/null || echo "MISSING"
@@ -120,7 +108,7 @@ ls /Users/parker/workspace/clone/patch/public/games/<slug>.png 2>/dev/null || ec
 
 ---
 
-### Step 7: CLAUDE.md 게임 테이블 확인
+### Step 6: CLAUDE.md 게임 테이블 확인
 
 ```bash
 grep '<slug>' /Users/parker/workspace/clone/patch_crawling/CLAUDE.md
@@ -139,7 +127,6 @@ grep '<slug>' /Users/parker/workspace/clone/patch_crawling/CLAUDE.md
 | 검사 | 결과 | 비고 |
 |------|------|------|
 | config.py GAMES | PASS/FAIL | |
-| crawl.py GAME_NAMES | PASS/FAIL | |
 | registry.py _MODULES | PASS/FAIL | 크롤러: <name> |
 | 크롤러 파일 | PASS/SKIP/FAIL | 공용 크롤러면 SKIP |
 | DB games 테이블 | PASS/FAIL | |

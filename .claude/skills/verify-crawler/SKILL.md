@@ -7,7 +7,7 @@ description: 크롤러 등록 정합성 및 구현 규칙 검증. 새 게임 추
 
 ## Purpose
 
-1. **게임 등록 일관성** — `config.py` GAMES와 `crawl.py` GAME_NAMES가 동기화되어 있는지
+1. **GAMES 스키마 검증** — `config.py` GAMES의 모든 항목이 필수 필드(`crawler`, `name`, `image`, `category`)를 갖추고 있는지; Steam 게임은 `appid` 필드 추가 확인
 2. **크롤러 분기 누락** — GAMES에 등록된 크롤러가 `crawlers/registry.py` `_MODULES`에 모두 존재하는지
 3. **fetch 인터페이스 준수** — 각 크롤러 모듈이 `fetch(since=...)` 시그니처를 구현하는지
 4. **출력 스키마 준수** — fetch 반환값이 `title`, `published_at`, `source`, `slug` 4개 키를 포함하는지
@@ -26,39 +26,38 @@ description: 크롤러 등록 정합성 및 구현 규칙 검증. 새 게임 추
 | File | Purpose |
 |------|---------|
 | `scripts/core/config.py` | GAMES 딕셔너리 — 게임 slug → 크롤러 매핑 |
-| `scripts/crawl.py` | CLI 진입점 — GAME_NAMES, import |
 | `scripts/crawlers/registry.py` | 크롤러 디스패처 — `_MODULES` 딕셔너리 + fetch() |
 | `scripts/crawlers/` | 게임별 크롤러 모듈 디렉토리 (registry.py + 게임별 *.py) |
 
 ## Workflow
 
-### Step 1: GAMES ↔ GAME_NAMES 동기화 확인
+### Step 1: GAMES 스키마 검증
 
-**파일:** `scripts/core/config.py`, `scripts/crawl.py`
+**파일:** `scripts/core/config.py`
 
-**검사:** GAMES의 모든 slug가 GAME_NAMES에 있는지, 반대로 GAME_NAMES의 slug가 GAMES에 있는지 확인.
-
-```bash
-grep -E '^\s+"[a-z]' scripts/core/config.py | grep -oP '"[a-z][^"]+"' | head -1 | xargs
-```
+**검사:** GAMES 딕셔너리의 모든 항목이 필수 필드(`crawler`, `name`, `image`, `category`)를 갖추고 있는지 확인. Steam 게임(`crawler == "steam"`)은 추가로 `appid` 필드가 있어야 한다.
 
 ```bash
 python3 -c "
 import sys; sys.path.insert(0, 'scripts')
-from config import GAMES
-exec(open('scripts/crawl.py').read().split('def ')[0])
-games_keys = set(GAMES.keys())
-names_keys = set(GAME_NAMES.keys())
-only_games = games_keys - names_keys
-only_names = names_keys - games_keys
-if only_games: print('GAMES에만 있음 (GAME_NAMES 누락):', only_games)
-if only_names: print('GAME_NAMES에만 있음 (GAMES 누락):', only_names)
-if not only_games and not only_names: print('PASS: 동기화됨')
+from core.config import GAMES
+required = {'crawler', 'name', 'image', 'category'}
+errors = []
+for slug, meta in GAMES.items():
+    missing = required - meta.keys()
+    if missing:
+        errors.append(f'{slug}: 필수 필드 누락 {missing}')
+    if meta.get('crawler') == 'steam' and 'appid' not in meta:
+        errors.append(f'{slug}: Steam 게임에 appid 필드 없음')
+if errors:
+    for e in errors: print('FAIL:', e)
+else:
+    print('PASS: 모든 항목 스키마 정상')
 "
 ```
 
-**PASS:** 출력이 `PASS: 동기화됨`  
-**FAIL:** 어느 한쪽에만 존재하는 slug가 출력됨
+**PASS:** 출력이 `PASS: 모든 항목 스키마 정상`  
+**FAIL:** `FAIL:` 접두사와 함께 문제 항목 출력됨 → 해당 slug의 누락 필드 추가 필요
 
 ---
 
@@ -126,7 +125,7 @@ grep -n '"title"\|"published_at"\|"source"\|"slug"' scripts/crawlers/*.py
 **검사:** `since` 파라미터를 받는 크롤러에서 해당 날짜 조건 시 `break`로 조기 종료하는지.
 
 ```bash
-grep -n "since" scripts/crawlers/overwatch.py scripts/crawlers/crimson_desert.py scripts/crawlers/blizzard.py scripts/crawlers/diablo4.py 2>/dev/null
+grep -rn "since" scripts/crawlers/*.py 2>/dev/null | grep -v "registry.py"
 ```
 
 **PASS:** since 조건 블록 내에 `break` 또는 `return` 존재  
@@ -152,7 +151,7 @@ grep -n "since and date_str <=" scripts/crawlers/*.py
 ```markdown
 | 검사 | 결과 | 비고 |
 |------|------|------|
-| GAMES ↔ GAME_NAMES 동기화 | PASS/FAIL | 불일치 slug 목록 |
+| GAMES 스키마 검증 | PASS/FAIL | 필수 필드 누락 slug 목록 |
 | registry.py _MODULES 누락 | PASS/FAIL | 누락된 crawler 이름 |
 | fetch 인터페이스 | PASS/FAIL | 미구현 파일명 |
 | 출력 스키마 | PASS/FAIL | 누락 키/파일 |
@@ -163,6 +162,6 @@ grep -n "since and date_str <=" scripts/crawlers/*.py
 ## Exceptions
 
 1. **steam/riot/blizzard 특수 분기** — `registry.py`의 `fetch()`에서 별도 처리. since 파라미터를 받지 않아도 정상 (steam은 known_slugs로 중복 제거, blizzard는 항상 전체 조회)
-2. **GAME_NAMES 미등록 게임** — GAMES에는 있으나 GAME_NAMES에 없는 경우, TUI 선택 화면에서 slug 그대로 표시될 뿐 동작에는 영향 없음
+2. **GAMES 스키마 불완전 항목 허용** — 개발 중인 게임이나 임시로 추가된 항목은 일부 필드가 누락될 수 있음. 해당 slug에 대해 크롤링이 실행되지 않는다면 스키마 미충족 상태로 두어도 무방하나, 운영 환경에서는 반드시 모든 필드를 채워야 함
 3. **blizzard 크롤러** — since 파라미터 없음. API가 항상 최신 목록 반환하므로 since 조기 종료 불필요
 4. **registry.py 자체** — `_MODULES` 딕셔너리 내 키는 크롤러 이름이며 Step 2 검사 대상. `from crawlers import` 줄의 모듈명과 일치 여부도 확인
