@@ -3,9 +3,9 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from dto import PatchNoteEntry
-import mapper
-import repository
+from core.dto import PatchNoteEntry
+from core import mapper
+from core import repository
 
 
 def _norm(url: str) -> str:

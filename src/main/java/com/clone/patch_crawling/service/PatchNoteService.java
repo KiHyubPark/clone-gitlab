@@ -1,6 +1,5 @@
 package com.clone.patch_crawling.service;
 
-import com.clone.patch_crawling.domain.Game;
 import com.clone.patch_crawling.domain.PatchNote;
 import com.clone.patch_crawling.dto.GameResponse;
 import com.clone.patch_crawling.dto.PageResponse;
@@ -9,7 +8,6 @@ import com.clone.patch_crawling.mapper.GameMapper;
 import com.clone.patch_crawling.mapper.PatchNoteMapper;
 import com.clone.patch_crawling.repository.GameRepository;
 import com.clone.patch_crawling.repository.PatchNoteRepository;
-import jakarta.persistence.criteria.Join;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -63,11 +61,8 @@ public class PatchNoteService {
     }
 
     private Specification<PatchNote> byCategory(String category) {
-        return (root, query, cb) -> {
-            if (category == null) return null;
-            Join<PatchNote, Game> game = root.join("game");
-            return cb.equal(game.get("category"), category);
-        };
+        return (root, query, cb) ->
+                category == null ? null : cb.equal(root.get("game").get("category"), category);
     }
 
     private Specification<PatchNote> fromDate(LocalDate from) {

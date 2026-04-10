@@ -16,7 +16,7 @@ description: 크롤러 등록 정합성 및 구현 규칙 검증. 새 게임 추
 
 ## When to Run
 
-- `scripts/config.py` GAMES 딕셔너리에 게임 추가/삭제 후
+- `scripts/core/config.py` GAMES 딕셔너리에 게임 추가/삭제 후
 - `scripts/crawlers/` 에 새 크롤러 파일 추가 후
 - `scripts/crawlers/registry.py` `_MODULES` 수정 후
 - 크롤링 결과에서 예상치 못한 게임 누락/오류 발생 시
@@ -25,34 +25,21 @@ description: 크롤러 등록 정합성 및 구현 규칙 검증. 새 게임 추
 
 | File | Purpose |
 |------|---------|
-| `scripts/config.py` | GAMES 딕셔너리 — 게임 slug → 크롤러 매핑 |
+| `scripts/core/config.py` | GAMES 딕셔너리 — 게임 slug → 크롤러 매핑 |
 | `scripts/crawl.py` | CLI 진입점 — GAME_NAMES, import |
 | `scripts/crawlers/registry.py` | 크롤러 디스패처 — `_MODULES` 딕셔너리 + fetch() |
-| `scripts/crawlers/steam.py` | Steam News API 크롤러 |
-| `scripts/crawlers/blizzard.py` | Blizzard API 크롤러 (하스스톤) |
-| `scripts/crawlers/riot.py` | Riot Next.js 사이트 크롤러 |
-| `scripts/crawlers/overwatch.py` | 오버워치 월별 크롤러 |
-| `scripts/crawlers/crimson_desert.py` | 붉은사막 공식 사이트 크롤러 |
-| `scripts/crawlers/wow.py` | 월드 오브 워크래프트 크롤러 |
-| `scripts/crawlers/nikke.py` | 승리의 여신: NIKKE 크롤러 |
-| `scripts/crawlers/maple_world.py` | 메이플 키우기 크롤러 |
-| `scripts/crawlers/lost_ark.py` | 로스트아크 크롤러 |
-| `scripts/crawlers/baram.py` | 바람의나라 크롤러 |
-| `scripts/crawlers/dnf.py` | 던전앤파이터 크롤러 |
-| `scripts/crawlers/seven_knights_reverse.py` | 세븐나이츠 리버스 크롤러 |
-| `scripts/crawlers/lineage_classic.py` | 리니지 클래식 크롤러 |
-| `scripts/crawlers/mabinogi_mobile.py` | 마비노기 모바일 크롤러 |
+| `scripts/crawlers/` | 게임별 크롤러 모듈 디렉토리 (registry.py + 게임별 *.py) |
 
 ## Workflow
 
 ### Step 1: GAMES ↔ GAME_NAMES 동기화 확인
 
-**파일:** `scripts/config.py`, `scripts/crawl.py`
+**파일:** `scripts/core/config.py`, `scripts/crawl.py`
 
 **검사:** GAMES의 모든 slug가 GAME_NAMES에 있는지, 반대로 GAME_NAMES의 slug가 GAMES에 있는지 확인.
 
 ```bash
-grep -E '^\s+"[a-z]' scripts/config.py | grep -oP '"[a-z][^"]+"' | head -1 | xargs
+grep -E '^\s+"[a-z]' scripts/core/config.py | grep -oP '"[a-z][^"]+"' | head -1 | xargs
 ```
 
 ```bash
@@ -77,12 +64,12 @@ if not only_games and not only_names: print('PASS: 동기화됨')
 
 ### Step 2: 크롤러 _MODULES 누락 확인
 
-**파일:** `scripts/config.py`, `scripts/crawlers/registry.py`
+**파일:** `scripts/core/config.py`, `scripts/crawlers/registry.py`
 
 **검사:** GAMES에 등록된 고유 crawler 값이 registry.py의 `_MODULES` 딕셔너리에 모두 존재하는지.
 
 ```bash
-grep -oE '"crawler": "[^"]+' scripts/config.py | grep -oE '[^"]+$' | sort -u
+grep -oE '"crawler": "[^"]+' scripts/core/config.py | grep -oE '[^"]+$' | sort -u
 ```
 
 ```bash
@@ -139,7 +126,7 @@ grep -n '"title"\|"published_at"\|"source"\|"slug"' scripts/crawlers/*.py
 **검사:** `since` 파라미터를 받는 크롤러에서 해당 날짜 조건 시 `break`로 조기 종료하는지.
 
 ```bash
-grep -n "since" scripts/crawlers/overwatch.py scripts/crawlers/crimson_desert.py scripts/crawlers/blizzard.py 2>/dev/null
+grep -n "since" scripts/crawlers/overwatch.py scripts/crawlers/crimson_desert.py scripts/crawlers/blizzard.py scripts/crawlers/diablo4.py 2>/dev/null
 ```
 
 **PASS:** since 조건 블록 내에 `break` 또는 `return` 존재  

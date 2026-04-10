@@ -1,16 +1,17 @@
 ---
 name: verify-spring-boot-architecture
-description: Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure Service / DTO record / MapStruct 매핑 패턴 준수 여부를 확인. 새 컨트롤러·서비스·DTO·매퍼 추가 후 실행.
+description: Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure Service / DTO record / MapStruct 매핑 / JPA Specification JOIN 패턴 준수 여부를 확인. 새 컨트롤러·서비스·DTO·매퍼 추가 후 실행.
 ---
 
 ## Purpose
 
-다음 4가지 아키텍처 규칙을 검증합니다:
+다음 5가지 아키텍처 규칙을 검증합니다:
 
 1. **Thin Controller** — 컨트롤러에 비즈니스 로직 없음, 서비스 호출만 수행
 2. **Pure Service** — 서비스에 DTO import 없음, 엔티티와 매퍼만 사용
 3. **DTO as record** — 모든 DTO가 `record`로 선언됨 (class 아님)
 4. **MapStruct 매퍼** — 엔티티↔DTO 변환은 MapStruct `@Mapper`를 통해서만 수행 (정적 `from()` 금지)
+5. **JPA Specification JOIN 일관성** — `Specification` 안에서 `root.join()` 명시적 JOIN과 `root.get()` 암시적 JOIN 혼용 금지
 
 ## When to Run
 
@@ -39,6 +40,8 @@ description: Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure S
 | `src/main/java/com/clone/patch_crawling/mapper/PatchNoteMapper.java` | 패치노트 MapStruct 매퍼 |
 | `src/main/java/com/clone/patch_crawling/mapper/GameRequestMapper.java` | 게임 요청 MapStruct 매퍼 |
 | `build.gradle` | annotationProcessor 순서 확인 |
+| `scripts/process_game_requests.py` | 게임 요청 큐 관리자 — failReason 분류 로직 |
+| `src/main/resources/application.yml` | 레이트 리밋 설정 (`max-per-hour`, `max-per-ip-per-hour`) |
 
 ## Workflow
 
@@ -133,7 +136,43 @@ grep -n "annotationProcessor" build.gradle
 **PASS:** `lombok` annotationProcessor가 `mapstruct-processor` 보다 위에 위치
 **FAIL:** `mapstruct-processor`가 먼저 나오는 경우 (MapStruct가 Lombok이 생성한 getter를 못 읽음)
 
-### Step 5: 엔티티 직접 노출 방지 검증
+### Step 5: JPA Specification JOIN 일관성 검증
+
+**파일:** `src/main/java/com/clone/patch_crawling/service/*.java`
+
+**검사:** `Specification` 람다 안에서 `root.join()` 명시적 JOIN이 사용되는지 확인.
+
+```bash
+grep -rn "root\.join(" src/main/java/com/clone/patch_crawling/service/
+```
+
+**PASS:** `root.join()` 호출이 없음 — 모든 연관 엔티티 접근이 `root.get()`으로 통일됨
+**FAIL:** `root.join("game")` 등 명시적 JOIN이 있는 경우
+
+**이유:** 동일 쿼리에서 `root.join("game")`과 `root.get("game")`을 혼용하면 Hibernate가 같은 테이블을 두 번 JOIN하여 카르테시안 곱 또는 중복 결과를 생성할 수 있음.
+
+**올바른 패턴:**
+
+```java
+// GOOD — root.get()으로 통일 (암시적 JOIN, 중복 없음)
+private Specification<PatchNote> byCategory(String category) {
+    return (root, query, cb) ->
+            category == null ? null : cb.equal(root.get("game").get("category"), category);
+}
+
+// BAD — root.join()은 명시적 INNER JOIN을 생성, byGameSlug의 root.get()과 혼용 시 JOIN 중복
+private Specification<PatchNote> byCategory(String category) {
+    return (root, query, cb) -> {
+        if (category == null) return null;
+        Join<PatchNote, Game> game = root.join("game");
+        return cb.equal(game.get("category"), category);
+    };
+}
+```
+
+**예외:** `LEFT JOIN`이 명시적으로 필요한 경우(예: outer join으로 null 허용 연관관계 처리) `root.join("field", JoinType.LEFT)` 사용은 허용. 단, 같은 경로에 `root.get()`과 혼용하지 말 것.
+
+### Step 6: 엔티티 직접 노출 방지 검증
 
 **검사:** 컨트롤러가 엔티티를 직접 반환하지 않는지 확인.
 
@@ -143,6 +182,50 @@ grep -rn "import.*\.domain\." src/main/java/com/clone/patch_crawling/controller/
 
 **PASS:** 컨트롤러가 domain 패키지를 import하지 않음
 **FAIL:** 컨트롤러가 Entity 클래스를 직접 반환하거나 파라미터로 받는 경우
+
+### Step 7: failReason enum 일치 검증
+
+**파일:** `scripts/process_game_requests.py`, `src/main/java/com/clone/patch_crawling/`
+
+**검사:** Python 스크립트의 failReason 분류 값이 Java enum과 일치하는지 확인.
+
+```bash
+# Python 스크립트의 failReason 값 목록
+grep -n "failReason\|fail_reason\|LOGIN_REQUIRED\|ROBOTS_BLOCKED\|NO_PATCH_PAGE\|UNKNOWN" scripts/process_game_requests.py
+```
+
+```bash
+# Java enum 값 목록
+grep -rn "LOGIN_REQUIRED\|ROBOTS_BLOCKED\|NO_PATCH_PAGE\|UNKNOWN" src/main/java/
+```
+
+**PASS:** Python에서 사용하는 failReason 문자열 값이 Java enum 상수 이름과 정확히 일치  
+**FAIL:** 한쪽에만 존재하거나 대소문자/철자 불일치
+
+---
+
+### Step 8: application.yml 레이트 리밋 설정 검증
+
+**파일:** `src/main/resources/application.yml`
+
+**검사:** 레이트 리밋 설정이 존재하고 합리적인 값인지 확인.
+
+```bash
+grep -n "max-per-hour\|max-per-ip-per-hour\|rate-limit" src/main/resources/application.yml
+```
+
+**PASS:** `max-per-hour`와 `max-per-ip-per-hour` 설정이 모두 존재  
+**FAIL:** 설정 누락 또는 한쪽만 존재 (IP 제한 없이 전체 제한만 있으면 단일 IP 남용 가능)
+
+```bash
+# 스크립트 경로 설정 확인
+grep -n "script\|python" src/main/resources/application.yml
+```
+
+**PASS:** `script.path`와 `script.python` 설정이 존재  
+**FAIL:** 스크립트 경로 하드코딩 또는 설정 누락
+
+---
 
 ## Output Format
 
@@ -156,7 +239,10 @@ grep -rn "import.*\.domain\." src/main/java/com/clone/patch_crawling/controller/
 | DTO static from() 없음 | dto/*.java | PASS / FAIL | |
 | MapStruct @Mapper 선언 | mapper/*.java | PASS / FAIL | |
 | Lombok → MapStruct 순서 | build.gradle | PASS / FAIL | |
+| JPA Specification root.join() 없음 | service/*.java | PASS / FAIL | |
 | 엔티티 직접 노출 없음 | controller/*.java | PASS / FAIL | |
+| failReason enum 일치 | process_game_requests.py ↔ Java enum | PASS / FAIL | |
+| application.yml 레이트 리밋 설정 | application.yml | PASS / FAIL | |
 
 ## Exceptions
 

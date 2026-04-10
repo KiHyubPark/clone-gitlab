@@ -33,7 +33,9 @@ game-selector 에이전트가 수행하는 작업:
 import argparse
 import json
 import os
+import pty
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -153,25 +155,51 @@ def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, st
     try:
         claude_bin = _find_claude()
         print(f"  [agent] claude: {claude_bin}")
+
+        # PTY(pseudo-terminal)를 사용해 Claude CLI가 터미널 환경으로 인식하도록 함.
+        # subprocess.PIPE만 쓰면 Claude가 출력을 버퍼링하거나 아예 출력하지 않음.
+        master_fd, slave_fd = pty.openpty()
         proc = subprocess.Popen(
             [claude_bin, "--agent", "game-selector", "--dangerously-skip-permissions", "-p", prompt],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,  # stderr를 stdout으로 합침
-            text=True,
-            bufsize=1,
+            stdout=slave_fd,
+            stderr=slave_fd,
+            stdin=subprocess.DEVNULL,
+            close_fds=True,
         )
+        os.close(slave_fd)
 
         timeout_seconds = int(os.environ.get("AGENT_TIMEOUT_SECONDS", "300"))
         deadline = time.monotonic() + timeout_seconds
-        for line in proc.stdout:
-            if time.monotonic() > deadline:
-                proc.kill()
-                collected.append("[timeout]")
-                print(f"  [agent] 시간 초과 ({timeout_seconds}초) — 프로세스 종료")
-                break
-            line = line.rstrip("\n")
-            collected.append(line)
-            print(f"  │ {line}")
+        buf = ""
+        try:
+            while True:
+                if time.monotonic() > deadline:
+                    proc.kill()
+                    collected.append("[timeout]")
+                    print(f"  [agent] 시간 초과 ({timeout_seconds}초) — 프로세스 종료")
+                    break
+                try:
+                    r, _, _ = select.select([master_fd], [], [], 1.0)
+                except (ValueError, OSError):
+                    break
+                if r:
+                    try:
+                        chunk = os.read(master_fd, 4096).decode("utf-8", errors="replace")
+                    except OSError:
+                        break
+                    buf += chunk
+                    while "\n" in buf:
+                        line, buf = buf.split("\n", 1)
+                        line = line.rstrip("\r")
+                        collected.append(line)
+                        print(f"  │ {line}")
+                elif proc.poll() is not None:
+                    break
+        finally:
+            try:
+                os.close(master_fd)
+            except OSError:
+                pass
 
         proc.wait()
         print(f"  {'─' * 50}")
@@ -179,8 +207,6 @@ def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, st
         success = proc.returncode == 0
         return success, output
 
-    except subprocess.TimeoutExpired:
-        return False, "에이전트 실행 시간 초과 (5분)"
     except FileNotFoundError as e:
         return False, f"claude CLI를 찾을 수 없음 — {e}"
 

@@ -1,6 +1,6 @@
 # Site Registry
 
-마지막 업데이트: 2026-04-09 (d2r 추가)
+마지막 업데이트: 2026-04-10 (aion2 추가)
 
 ## WEB 방식 — WebFetch HTML 크롤링
 
@@ -24,6 +24,8 @@
 | https://mabinogimobile.nexon.com | ALLOWED | `mabinogi-mobile` | ✓ | robots.txt 없음 (302 리다이렉트) — 명시적 차단 없음 | 2026-04-09 | 마비노기 모바일 공식 사이트. 패치노트: /News/Update (업데이트 목록, 페이지네이션 포함) |
 | https://forum.netmarble.com/stoneage | ALLOWED | `stoneage-grow` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 (세븐나이츠 리버스와 동일 도메인) | 2026-04-09 | 스톤에이지 키우기 공식 포럼. 패치노트: /stoneage/list/6 (공지사항, API: /api/game/stonkey/official/forum/stoneage/article/list?menuSeq=6) |
 | https://diablo2.blizzard.com | ALLOWED | `d2r` | - | 로그인/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-04-09 | 디아블로 II: 레저렉션 공식 사이트. 패치노트: news.blizzard.com/ko-kr/api/news/diablo2?taggedWith=patch-notes (cxpProductId=blt54fbd3787a705054 필터링) |
+| https://diablo4.blizzard.com | ALLOWED | `diablo4` | ✓ | 로그인/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-04-10 | 디아블로 IV 공식 사이트. 패치노트: news.blizzard.com/ko-kr/api/news/diablo4?taggedWith=patch-notes |
+| https://aion2.plaync.com | ALLOWED | `aion2` | ✓ | 전체 허용 (Allow: /) | 2026-04-10 | 아이온2 공식 사이트. 패치노트: /ko-kr/board/update/list (JS 동적 렌더링, articleId 기반 URL: /ko-kr/board/update/view?articleId={id}) |
 
 ## API 방식 — Steam News API
 

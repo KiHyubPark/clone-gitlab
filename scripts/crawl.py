@@ -28,11 +28,10 @@
     → Claude Code 에서: "{게임명} 패치노트 추가해줘"
     → game-selector 에이전트가 사이트 확인 + robots.txt 검사 + site-registry 등록 수행
     → 이후 수동 작업:
-        1. scripts/config.py  GAMES 딕셔너리에 추가
-        2. scripts/crawl.py   GAME_NAMES 딕셔너리에 추가
-        3. scripts/crawlers/  크롤러 추가 (필요 시)
-        4. patch/src/lib/patch-notes.ts  GAME_META 에 추가
-        5. CLAUDE.md 등록된 게임 테이블 업데이트
+        1. scripts/core/config.py  GAMES 딕셔너리에 추가
+        2. scripts/crawlers/  크롤러 추가 (필요 시)
+        3. scripts/crawlers/registry.py  _MODULES에 크롤러 추가
+        4. CLAUDE.md 등록된 게임 테이블 업데이트
 """
 import argparse
 import os
@@ -42,11 +41,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from config import DATA_DIR as DEFAULT_DATA_DIR, GAMES
+from core.config import DATA_DIR as DEFAULT_DATA_DIR, GAMES
 from crawlers import registry
-from db import get_session
-import repository
-import service
+from core.db import get_session
+from core import repository, service
 
 # 게임 표시 이름 (선택 화면 순서) — config.py GAMES에서 파생
 GAME_NAMES = {slug: meta["name"] for slug, meta in GAMES.items()}

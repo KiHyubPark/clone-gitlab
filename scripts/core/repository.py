@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.orm import Session
 
-from models import Game, PatchNote
-import mapper
+from core.models import Game, PatchNote
+from core import mapper
 
 
 def ensure_game_exists(session: Session, slug: str, name: str, image: str, category: str) -> None:

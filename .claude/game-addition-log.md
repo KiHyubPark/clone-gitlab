@@ -31,3 +31,30 @@ game-selector 에이전트 실행 시 자동으로 기록됩니다.
 | 크롤러 작성 | 31분 41초 |
 
 비고: news.blizzard.com SPA 방식. API: /ko-kr/api/news/diablo2?taggedWith=patch-notes, cxpProductId=blt54fbd3787a705054 필터링 필요
+
+## 디아블로 IV (2026-04-10)
+
+| 단계 | 소요 시간 |
+|------|-----------|
+| game-selector (사이트 탐색 + 등록) | 3분 3초 |
+| 크롤러 작성 | 2분 26초 |
+
+비고: news.blizzard.com API 방식 (D2R과 동일 패턴), taggedWith=patch-notes 필터
+
+## 디아블로 IV (2026-04-10)
+
+| 단계 | 소요 시간 |
+|------|-----------|
+| game-selector (사이트 탐색 + 등록) | 이전 세션 완료 |
+| 크롤러 작성 | 2분 26초 |
+
+비고: site-registry 등록은 이전 세션(2026-04-10)에 완료됨. news.blizzard.com/ko-kr/api/news/diablo4 API 사용, D4 cxpProductId 2종 필터링.
+
+## 아이온2 (2026-04-10)
+
+| 단계 | 소요 시간 |
+|------|-----------|
+| game-selector (사이트 탐색 + 등록) | 1분 5초 |
+| 크롤러 작성 | - |
+
+비고: -

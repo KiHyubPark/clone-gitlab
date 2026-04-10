@@ -1,8 +1,8 @@
 """Mapper — DTO <-> Entity 변환"""
 from datetime import date
 
-from dto import PatchNoteEntry
-from models import PatchNote
+from core.dto import PatchNoteEntry
+from core.models import PatchNote
 
 
 def to_entity(entry: PatchNoteEntry, game_slug: str) -> PatchNote:

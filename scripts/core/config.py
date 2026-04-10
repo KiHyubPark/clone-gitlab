@@ -1,6 +1,6 @@
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent.parent.parent / "patch" / "data"
+DATA_DIR = Path(__file__).parent.parent.parent.parent / "patch" / "data"
 
 # crawler: 크롤러 이름, name: 표시명, image: 로고 경로, category: pc|mobile
 GAMES = {
@@ -22,4 +22,5 @@ GAMES = {
     "lineage-classic":  {"crawler": "lineage_classic",             "name": "리니지 클래식",           "image": "/games/lineage-classic.png",  "category": "pc"},
     "mabinogi-mobile":  {"crawler": "mabinogi_mobile",             "name": "마비노기 모바일",         "image": "/games/mabinogi-mobile.png",  "category": "mobile"},
     "d2r":              {"crawler": "diablo2",                     "name": "디아블로 II: 레저렉션",    "image": "/games/d2r.png",              "category": "pc"},
+    "diablo4":          {"crawler": "diablo4",                     "name": "디아블로 IV",              "image": "/games/diablo4.png",          "category": "pc"},
 }

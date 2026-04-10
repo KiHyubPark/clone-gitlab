@@ -33,7 +33,8 @@ argument-hint: "[선택사항: 특정 스킬 이름 또는 집중할 영역]"
 | `verify-docs-pipeline` | docs-pipeline 에이전트 출력물 품질 검증 | `.claude/docs-crawler/*.md`, `.claude/docs-crawler/*.html`, `.claude/agents/docs-pipeline.md`, `.claude/agents/claude-docs-crawler.md`, `.claude/agents/md-to-html-converter.md` |
 | `verify-crawler` | 크롤러 등록 정합성 및 구현 규칙 검증 | `scripts/config.py`, `scripts/crawl.py`, `scripts/crawlers/*.py` |
 | `verify-game-registration` | 새 게임 추가 후 전체 등록 정합성 검증 (크롤러+DB+로고+문서) | `scripts/config.py`, `scripts/crawl.py`, `scripts/crawlers/registry.py`, `scripts/crawlers/*.py`, `patch/public/games/*.png`, `CLAUDE.md` |
-| `verify-spring-boot-architecture` | Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure Service / DTO record / MapStruct 매핑 | `src/main/java/**/controller/*.java`, `src/main/java/**/service/*.java`, `src/main/java/**/dto/*.java`, `src/main/java/**/mapper/*.java`, `build.gradle` |
+| `verify-spring-boot-architecture` | Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure Service / DTO record / MapStruct 매핑 / JPA Specification JOIN 패턴 | `src/main/java/**/controller/*.java`, `src/main/java/**/service/*.java`, `src/main/java/**/dto/*.java`, `src/main/java/**/mapper/*.java`, `build.gradle` |
+| `verify-frontend-api` | 프론트엔드 API 호출 패턴 검증 — AbortController / 에러 상태 UI 반영 / ApiError 타입 일관성 | `patch/src/lib/patch-notes.ts`, `patch/src/components/blocks/*.tsx` |
 
 ## 워크플로우
 

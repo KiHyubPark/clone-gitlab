@@ -11,9 +11,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-import repository
+from core import repository
 from crawlers import (
-    baram, blizzard, crimson_desert, diablo2, dnf, lineage_classic, lost_ark,
+    baram, blizzard, crimson_desert, diablo2, diablo4, dnf, lineage_classic, lost_ark,
     mabinogi_mobile, maple_world, nikke, overwatch, riot,
     seven_knights_reverse, steam, wow,
 )
@@ -35,6 +35,7 @@ _MODULES = {
     "lineage_classic":       lineage_classic,
     "mabinogi_mobile":       mabinogi_mobile,
     "diablo2":               diablo2,
+    "diablo4":               diablo4,
 }
 
 

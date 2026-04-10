@@ -70,14 +70,14 @@ game-selector 에이전트
   └─ 등록 불가 시 .claude/pending-games.md에 사유/해제조건 기록
 
 이후 수동 작업:
-  1. scripts/config.py GAMES 딕셔너리에 추가
-  2. scripts/crawl.py GAME_NAMES 딕셔너리에 추가
-  3. scripts/crawlers/ 에 크롤러 추가 (필요 시)
-  4. scripts/crawlers/registry.py _MODULES에 크롤러 추가
-  5. CLAUDE.md 등록된 게임 테이블 업데이트
+  1. scripts/core/config.py GAMES 딕셔너리에 추가
+  2. scripts/crawlers/ 에 크롤러 추가 (필요 시)
+  3. scripts/crawlers/registry.py _MODULES에 크롤러 추가
+  4. CLAUDE.md 등록된 게임 테이블 업데이트
   6. DB에 게임 INSERT (아래 프론트엔드 섹션 참고)
-  7. /verify-game-registration 스킬로 7곳 등록 정합성 확인
-  8. 초기 데이터 수집 — 1달치 스크립트 실행:
+  5. DB에 게임 INSERT (아래 프론트엔드 섹션 참고)
+  6. /verify-game-registration 스킬로 등록 정합성 확인
+  7. 초기 데이터 수집 — 1달치 스크립트 실행:
      cd /Users/parker/workspace/clone/patch_crawling
      ./scripts/crawl.py {game-slug} --since $(date -v-1m +%Y-%m-%d)
 
@@ -118,23 +118,18 @@ docs-pipeline → claude-docs-crawler (WEB)
 ```
 scripts/
 ├── crawl.py              CLI 진입점 — 게임 선택, 중복 제거, 저장, 전체 기간 청크 크롤링
-├── config.py             게임별 크롤러 매핑 + DATA_DIR 경로
+├── process_game_requests.py  게임 요청 큐 관리자 (Spring Boot → Claude 에이전트 트리거)
+├── core/                 라이브러리 모듈 패키지
+│   ├── config.py         게임별 크롤러 매핑 + DATA_DIR 경로
+│   ├── db.py             SQLAlchemy 세션 팩토리
+│   ├── models.py         ORM 엔티티 (Game, PatchNote)
+│   ├── dto.py            PatchNoteEntry 데이터 클래스
+│   ├── mapper.py         DTO ↔ Entity 변환
+│   ├── repository.py     DB CRUD 연산
+│   └── service.py        크롤링 데이터 정제 및 저장 비즈니스 로직
 └── crawlers/
     ├── registry.py       크롤러 디스패처 — 새 게임 추가 시 여기에 _MODULES 등록
-    ├── steam.py          Steam News API
-    ├── blizzard.py       Blizzard API (하스스톤)
-    ├── riot.py           Riot Next.js 사이트 (LOL, 발로란트)
-    ├── overwatch.py      오버워치 월별 페이지
-    ├── wow.py            월드 오브 워크래프트
-    ├── nikke.py          승리의 여신: NIKKE
-    ├── crimson_desert.py 붉은사막
-    ├── maple_world.py    메이플 키우기
-    ├── lost_ark.py       로스트아크
-    ├── baram.py          바람의나라
-    ├── dnf.py            던전앤파이터
-    ├── seven_knights_reverse.py  세븐나이츠 리버스
-    ├── mabinogi_mobile.py  마비노기 모바일
-    └── diablo2.py          디아블로 II: 레저렉션
+    └── {game}.py         게임별 크롤러 (새 게임 추가 시 파일 추가)
 ```
 
 ## 등록된 게임
@@ -158,6 +153,7 @@ scripts/
 | 리니지 클래식 | `lineageclassic.plaync.com` | `lineage_classic.py` |
 | 마비노기 모바일 | `mabinogimobile.nexon.com` | `mabinogi_mobile.py` |
 | 디아블로 II: 레저렉션 | `news.blizzard.com` | `diablo2.py` |
+| 디아블로 IV | `diablo4.blizzard.com` | `diablo4.py` |
 
 ### Steam API 방식
 
@@ -302,3 +298,4 @@ VALUES ('game-slug', '게임 표시명', '/games/game-slug.png', 'pc', NOW());
 | `verify-game-registration` | 새 게임 추가 후 전체 등록 정합성 검증 — 크롤러·DB·로고·문서 7곳 한 번에 점검 |
 | `trim-permissions` | settings.local.json 권한 정리 — 중복·아티팩트·일회성 명령어 제거 |
 | `verify-spring-boot-architecture` | Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure Service / DTO record / MapStruct 패턴 준수 여부 확인 |
+| `verify-frontend-api` | 프론트엔드 API 호출 패턴 검증 — AbortController Race Condition 방지 / 에러 상태 UI 반영 / ApiError 타입 일관성 확인 |
