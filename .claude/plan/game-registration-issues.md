@@ -29,22 +29,22 @@
 
 ### MEDIUM
 
-- [ ] **M1** `game-request-modal.tsx` — 요청 후 상태 폴링 없음 (PENDING→DONE 타이밍 사용자 모름)
-- [ ] **M2** `game-request-modal.tsx:19` — 에러 메시지 일반적, 429 수동 재시도 필요
-- [ ] **M3** `GameRequestCreateDto.java` — `@NotBlank`/`@Size` 검증 어노테이션 없음
-- [ ] **M4** `game-request-modal.tsx:72` — URL 검증 브라우저 `type="url"`만 의존
-- [ ] **M5** 전체 — `GlobalExceptionHandler` 없음
-- [ ] **M6** `TooManyRequestsException.java` — HTTP 429 응답에 `Retry-After` 헤더 없음
-- [ ] **M7** `application.properties` — `spring.jpa.show-sql=true` (프로덕션 성능 저하)
-- [ ] **M8** `application.properties:11` — `ddl-auto=update` (프로덕션에서 위험)
-- [ ] **M9** `application.properties` — 로깅 레벨 명시 없음
-- [ ] **M10** `process_game_requests.py:79` — `api_get()` JSONDecodeError/HTTP 상태 미처리
-- [ ] **M11** `process_game_requests.py:141` — 에이전트 타임아웃 5분 하드코딩
-- [ ] **M12** `process_game_requests.py:261` — errorMsg 2000자 truncate, 프론트에 표시 안 됨
+- [x] **M1** `game-request-modal.tsx` — 요청 후 상태 폴링 없음 → 5초 간격 폴링, 10분 타임아웃 구현
+- [x] **M2** `game-request-modal.tsx:19` — 에러 메시지 일반적, 429 수동 재시도 필요 → ApiError 클래스 + Retry-After 표시
+- [x] **M3** `GameRequestCreateDto.java` — `@NotBlank`/`@Size` 검증 어노테이션 없음 → jakarta.validation 어노테이션 추가
+- [x] **M4** `game-request-modal.tsx:72` — URL 검증 브라우저 `type="url"`만 의존 → `/^https?:\/\/.+/` 패턴 검증 추가
+- [x] **M5** 전체 — `GlobalExceptionHandler` 없음 → `@RestControllerAdvice` 생성
+- [x] **M6** `TooManyRequestsException.java` — HTTP 429 응답에 `Retry-After` 헤더 없음 → GlobalExceptionHandler에서 `Retry-After: 3600` 헤더 추가
+- [x] **M7** `application.properties` — `spring.jpa.show-sql=true` (프로덕션 성능 저하) → `false`로 변경
+- [x] **M8** `application.properties:11` — `ddl-auto=update` (프로덕션에서 위험) → `validate`로 변경
+- [x] **M9** `application.properties` — 로깅 레벨 명시 없음 → `root=WARN`, `com.clone.patch_crawling=INFO` 추가
+- [x] **M10** `process_game_requests.py:79` — `api_get()` JSONDecodeError/HTTP 상태 미처리 → HTTPError/URLError/JSONDecodeError 처리 추가
+- [x] **M11** `process_game_requests.py:141` — 에이전트 타임아웃 5분 하드코딩 → `AGENT_TIMEOUT_SECONDS` 환경변수로 설정 가능
+- [x] **M12** `process_game_requests.py:261` — errorMsg 2000자 truncate, 프론트에 표시 안 됨 → M1 폴링으로 FAILED 상태 및 errorMsg 프론트에 표시됨
 
 ### LOW
 
-- [ ] **L1** `game-request-modal.tsx` — 성공 후 자동 닫기 없음, 로딩 중 입력 필드 disable 안 됨
+- [x] **L1** `game-request-modal.tsx` — 성공 후 자동 닫기 없음, 로딩 중 입력 필드 disable 안 됨 → 3초 자동 닫기 + 로딩 중 inputs/버튼 disabled
 - [ ] **L2** 전체 — 단위/통합 테스트 없음
 
 ---

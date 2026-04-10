@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: patch_crawling
+  config:
+    import: optional:classpath:.env[.properties]
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/patch?useSSL=false&serverTimezone=Asia/Seoul&allowPublicKeyRetrieval=true
+    username: patch
+    password: patch
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+game-request:
+  rate-limit:
+    max-per-hour: 100
+    max-per-ip-per-hour: 10
+  script:
+    python: python3
+    path: scripts/process_game_requests.py
+
+logging:
+  level:
+    root: WARN
+    com.clone.patch_crawling: INFO
+    org.springframework.web: WARN

@@ -98,6 +98,13 @@ public class GameRequestService {
     }
 
     @Transactional(readOnly = true)
+    public GameRequestResponse findById(Long id) {
+        return pendingGameRequestRepository.findById(id)
+                .map(gameRequestMapper::toResponse)
+                .orElseThrow(() -> new IllegalArgumentException("GameRequest not found: id=" + id));
+    }
+
+    @Transactional(readOnly = true)
     public List<GameRequestResponse> findAll() {
         return pendingGameRequestRepository.findAll().stream()
                 .map(gameRequestMapper::toResponse)

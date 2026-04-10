@@ -78,8 +78,17 @@ def _find_claude() -> str:
 
 def api_get(path: str) -> list | dict:
     req = urllib.request.Request(f"{API_BASE}{path}")
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        return json.loads(resp.read())
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = resp.read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"API GET {path} 실패: HTTP {e.code} {e.reason}") from e
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"API GET {path} 연결 실패: {e.reason}") from e
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise RuntimeError(f"API GET {path} 응답 파싱 실패: {e}") from e
 
 
 def api_patch(path: str, body: dict) -> dict:
@@ -152,12 +161,13 @@ def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, st
             bufsize=1,
         )
 
-        deadline = time.monotonic() + 300  # 5분
+        timeout_seconds = int(os.environ.get("AGENT_TIMEOUT_SECONDS", "300"))
+        deadline = time.monotonic() + timeout_seconds
         for line in proc.stdout:
             if time.monotonic() > deadline:
                 proc.kill()
                 collected.append("[timeout]")
-                print("  [agent] 시간 초과 (5분) — 프로세스 종료")
+                print(f"  [agent] 시간 초과 ({timeout_seconds}초) — 프로세스 종료")
                 break
             line = line.rstrip("\n")
             collected.append(line)

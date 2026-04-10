@@ -5,6 +5,7 @@ import com.clone.patch_crawling.dto.GameRequestResponse;
 import com.clone.patch_crawling.dto.GameRequestStatusUpdateDto;
 import com.clone.patch_crawling.service.GameRequestService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +21,7 @@ public class GameRequestController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public GameRequestResponse create(@RequestBody GameRequestCreateDto dto, HttpServletRequest request) {
+    public GameRequestResponse create(@Valid @RequestBody GameRequestCreateDto dto, HttpServletRequest request) {
         String clientIp = extractClientIp(request);
         return gameRequestService.create(dto, clientIp);
     }
@@ -31,6 +32,11 @@ public class GameRequestController {
             return forwarded.split(",")[0].trim();
         }
         return request.getRemoteAddr();
+    }
+
+    @GetMapping("/{id}")
+    public GameRequestResponse findById(@PathVariable Long id) {
+        return gameRequestService.findById(id);
     }
 
     @GetMapping
