@@ -18,13 +18,13 @@
 
 ### HIGH
 
-- [ ] **H1** `GameRequestService.java:36` — 레이트 리밋 체크 → save() 사이 race condition (동시 요청 시 한도 초과 가능)
+- [x] **H1** `GameRequestService.java:36` — 레이트 리밋 체크 → save() 사이 race condition → `Isolation.SERIALIZABLE` 적용 _(904fafd)_
 - [ ] **H2** `GameRequestService.java:69` — `PATCH /api/game-requests/{id}/status` 인증 없음 _(인증 관련 보류)_
-- [ ] **H3** `GameRequestScriptRunner.java` — 재실행 중 새 `trigger()` blocked, 새 요청 누락 가능
-- [ ] **H4** `GameRequestService.java:37` — 레이트 리밋이 전역 카운트만(IP 기반 없음)
+- [x] **H3** `GameRequestScriptRunner.java` — 재실행 중 새 요청 누락 → `while` 루프(최대 5회) 교체 _(904fafd)_
+- [x] **H4** `GameRequestService.java:37` — 레이트 리밋이 전역 카운트만 → IP별 레이트 리밋 추가 (`max-per-ip-per-hour: 10`) _(904fafd)_
 - [ ] **H5** `process_game_requests.py:85` — 내부 API 호출 시 인증 토큰 없음 _(인증 관련 보류)_
 - [ ] **H6** 전체 — 실패 시 재시도 메커니즘 없음 _(재시도 메커니즘 보류)_
-- [ ] **H7** 전체 — 모니터링 없음 (PROCESSING stuck 요청 감지 불가)
+- [x] **H7** 전체 — 모니터링 없음 → `@Scheduled(10분)` + `findByStatusAndUpdatedAtBefore` 30분 초과 자동 복구 _(904fafd)_
 - [ ] **H8** `GameRequestService.java:30` — PostConstruct 콜백 주입, 순환 의존 회피 방식이 테스트 어렵게 함
 
 ### MEDIUM
