@@ -74,7 +74,6 @@ game-selector 에이전트
   2. scripts/crawlers/ 에 크롤러 추가 (필요 시)
   3. scripts/crawlers/registry.py _MODULES에 크롤러 추가
   4. CLAUDE.md 등록된 게임 테이블 업데이트
-  6. DB에 게임 INSERT (아래 프론트엔드 섹션 참고)
   5. DB에 게임 INSERT (아래 프론트엔드 섹션 참고)
   6. /verify-game-registration 스킬로 등록 정합성 확인
   7. 초기 데이터 수집 — 1달치 스크립트 실행:
@@ -208,7 +207,7 @@ POST /api/game-requests
     │
     ▼
 GameRequestService.create()
-    ├─ 레이트 리밋 체크 (1시간 내 최대 100건, application.yml 설정)
+    ├─ 레이트 리밋 체크 (1시간 내 최대 100건, application.yml 설정 / Redis 연결 실패 시 건너뜀)
     ├─ DB에 PENDING 상태로 저장
     └─ GameRequestScriptRunner.trigger() [비동기]
             │  AtomicBoolean으로 중복 실행 방지
