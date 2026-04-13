@@ -1,5 +1,6 @@
 package com.clone.patch_crawling.service;
 
+import com.clone.patch_crawling.common.Constants;
 import com.clone.patch_crawling.domain.FailReason;
 import com.clone.patch_crawling.domain.PendingGameRequest;
 import com.clone.patch_crawling.domain.RequestStatus;
@@ -9,14 +10,16 @@ import com.clone.patch_crawling.dto.GameRequestStatusUpdateDto;
 import com.clone.patch_crawling.exception.TooManyRequestsException;
 import com.clone.patch_crawling.mapper.GameRequestMapper;
 import com.clone.patch_crawling.repository.PendingGameRequestRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -27,7 +30,9 @@ public class GameRequestService {
 
     private final PendingGameRequestRepository pendingGameRequestRepository;
     private final GameRequestMapper gameRequestMapper;
+    private final RedisTemplate<String, String> stringRedisTemplate;
     private final GameRequestScriptRunner scriptRunner;
+    private final ObjectMapper objectMapper;
 
     @Value("${game-request.rate-limit.max-per-hour:100}")
     private int maxPerHour;
@@ -71,35 +76,52 @@ public class GameRequestService {
         log.warn("[monitor] 30분 이상 stuck PROCESSING {}개 자동 복구", stuck.size());
     }
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
-    public GameRequestResponse create(GameRequestCreateDto gameRequestCreateDto, String clientIp) {
-        LocalDateTime since = LocalDateTime.now().minusHours(1);
+    @Transactional
+    public GameRequestResponse create(GameRequestCreateDto dto, String clientIp) {
+        checkRateLimit(clientIp);
 
-        long globalCount = pendingGameRequestRepository.countByCreatedAtAfter(since);
-        if (globalCount >= maxPerHour) {
+        PendingGameRequest entity = PendingGameRequest.create(
+                dto.gameName(),
+                dto.siteUrl(),
+                dto.memo(),
+                clientIp);
+
+        GameRequestResponse response = gameRequestMapper.toResponse(pendingGameRequestRepository.save(entity));
+
+        try {
+            String json = objectMapper.writeValueAsString(dto);
+            stringRedisTemplate.opsForList().rightPush(Constants.REQUEST_QUEUE, json);
+        } catch (Exception e){
+            log.warn("Redis 저장 실패 — DB에는 저장됨: {}", e.getMessage(), e);
+        }
+
+        scriptRunner.trigger();
+
+        return response;
+    }
+
+    private void checkRateLimit(String clientIp) {
+        String globalKey = "rate:game-request:global";
+        Long globalCount = stringRedisTemplate.opsForValue().increment(globalKey);
+        if (globalCount == 1) {
+            stringRedisTemplate.expire(globalKey, Duration.ofHours(1));
+        }
+        if (globalCount > maxPerHour) {
             throw new TooManyRequestsException(
                     "1시간 내 전체 요청 한도(" + maxPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
         }
 
         if (clientIp != null && !clientIp.isBlank()) {
-            long ipCount = pendingGameRequestRepository.countByClientIpAndCreatedAtAfter(clientIp, since);
-            if (ipCount >= maxPerIpPerHour) {
+            String ipKey = "rate:game-request:ip:" + clientIp;
+            Long ipCount = stringRedisTemplate.opsForValue().increment(ipKey);
+            if (ipCount == 1) {
+                stringRedisTemplate.expire(ipKey, Duration.ofHours(1));
+            }
+            if (ipCount > maxPerIpPerHour) {
                 throw new TooManyRequestsException(
                         "1시간 내 IP당 요청 한도(" + maxPerIpPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
             }
         }
-
-        PendingGameRequest entity = PendingGameRequest.create(
-                gameRequestCreateDto.gameName(),
-                gameRequestCreateDto.siteUrl(),
-                gameRequestCreateDto.memo(),
-                clientIp);
-
-        GameRequestResponse response = gameRequestMapper.toResponse(pendingGameRequestRepository.save(entity));
-
-        scriptRunner.trigger();
-
-        return response;
     }
 
     @Transactional(readOnly = true)
