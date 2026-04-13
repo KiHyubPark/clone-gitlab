@@ -101,26 +101,32 @@ public class GameRequestService {
     }
 
     private void checkRateLimit(String clientIp) {
-        String globalKey = "rate:game-request:global";
-        Long globalCount = stringRedisTemplate.opsForValue().increment(globalKey);
-        if (globalCount == 1) {
-            stringRedisTemplate.expire(globalKey, Duration.ofHours(1));
-        }
-        if (globalCount > maxPerHour) {
-            throw new TooManyRequestsException(
-                    "1시간 내 전체 요청 한도(" + maxPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
-        }
-
-        if (clientIp != null && !clientIp.isBlank()) {
-            String ipKey = "rate:game-request:ip:" + clientIp;
-            Long ipCount = stringRedisTemplate.opsForValue().increment(ipKey);
-            if (ipCount == 1) {
-                stringRedisTemplate.expire(ipKey, Duration.ofHours(1));
+        try {
+            String globalKey = "rate:game-request:global";
+            Long globalCount = stringRedisTemplate.opsForValue().increment(globalKey);
+            if (globalCount == 1) {
+                stringRedisTemplate.expire(globalKey, Duration.ofHours(1));
             }
-            if (ipCount > maxPerIpPerHour) {
+            if (globalCount > maxPerHour) {
                 throw new TooManyRequestsException(
-                        "1시간 내 IP당 요청 한도(" + maxPerIpPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
+                        "1시간 내 전체 요청 한도(" + maxPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
             }
+
+            if (clientIp != null && !clientIp.isBlank()) {
+                String ipKey = "rate:game-request:ip:" + clientIp;
+                Long ipCount = stringRedisTemplate.opsForValue().increment(ipKey);
+                if (ipCount == 1) {
+                    stringRedisTemplate.expire(ipKey, Duration.ofHours(1));
+                }
+                if (ipCount > maxPerIpPerHour) {
+                    throw new TooManyRequestsException(
+                            "1시간 내 IP당 요청 한도(" + maxPerIpPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
+                }
+            }
+        } catch (TooManyRequestsException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("Redis 레이트 리밋 체크 실패 — 요청 허용 처리: {}", e.getMessage());
         }
     }
 
