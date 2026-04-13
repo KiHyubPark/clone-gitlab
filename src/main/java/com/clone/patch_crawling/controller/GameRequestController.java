@@ -21,9 +21,12 @@ public class GameRequestController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public GameRequestResponse create(@Valid @RequestBody GameRequestCreateDto dto, HttpServletRequest request) {
+    public GameRequestResponse create(
+            @RequestBody @Valid GameRequestCreateDto gameRequestCreateDto,
+            HttpServletRequest request) {
+
         String clientIp = extractClientIp(request);
-        return gameRequestService.create(dto, clientIp);
+        return gameRequestService.create(gameRequestCreateDto, clientIp);
     }
 
     private String extractClientIp(HttpServletRequest request) {

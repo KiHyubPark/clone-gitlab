@@ -72,7 +72,7 @@ public class GameRequestService {
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
-    public GameRequestResponse create(GameRequestCreateDto dto, String clientIp) {
+    public GameRequestResponse create(GameRequestCreateDto gameRequestCreateDto, String clientIp) {
         LocalDateTime since = LocalDateTime.now().minusHours(1);
 
         long globalCount = pendingGameRequestRepository.countByCreatedAtAfter(since);
@@ -89,7 +89,12 @@ public class GameRequestService {
             }
         }
 
-        PendingGameRequest entity = PendingGameRequest.create(dto.gameName(), dto.siteUrl(), dto.memo(), clientIp);
+        PendingGameRequest entity = PendingGameRequest.create(
+                gameRequestCreateDto.gameName(),
+                gameRequestCreateDto.siteUrl(),
+                gameRequestCreateDto.memo(),
+                clientIp);
+
         GameRequestResponse response = gameRequestMapper.toResponse(pendingGameRequestRepository.save(entity));
 
         scriptRunner.trigger();
