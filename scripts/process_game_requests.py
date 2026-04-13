@@ -131,6 +131,20 @@ def classify_fail_reason(output: str) -> str:
     return "UNKNOWN"
 
 
+_EARLY_EXIT_PATTERNS = [
+    "존재하지 않는 게임",
+    "찾을 수 없습니다",
+    "게임이 아닌 것 같습니다",
+    "실제 게임을 찾을 수 없",
+    "등록 불가: 존재하지 않는 게임명",
+]
+
+
+def _is_early_exit(line: str) -> bool:
+    """에이전트가 게임 없음을 확인하고 종료해야 하는 출력인지 판별한다."""
+    return any(pat in line for pat in _EARLY_EXIT_PATTERNS)
+
+
 def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, str]:
     """
     game-selector 에이전트를 실행한다.
@@ -193,6 +207,16 @@ def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, st
                         line = line.rstrip("\r")
                         collected.append(line)
                         print(f"  │ {line}")
+                        if _is_early_exit(line):
+                            proc.kill()
+                            collected.append("[early-exit] 게임 없음 감지 — 조기 종료")
+                            print(f"  [agent] 게임 없음 감지 — 즉시 종료")
+                            break
+                    else:
+                        if proc.poll() is not None:
+                            break
+                        continue
+                    break
                 elif proc.poll() is not None:
                     break
         finally:

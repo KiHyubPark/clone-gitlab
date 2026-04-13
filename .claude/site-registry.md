@@ -1,6 +1,6 @@
 # Site Registry
 
-마지막 업데이트: 2026-04-10 (aion2 추가)
+마지막 업데이트: 2026-04-13 (maplestory 추가)
 
 ## WEB 방식 — WebFetch HTML 크롤링
 
@@ -26,6 +26,7 @@
 | https://diablo2.blizzard.com | ALLOWED | `d2r` | - | 로그인/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-04-09 | 디아블로 II: 레저렉션 공식 사이트. 패치노트: news.blizzard.com/ko-kr/api/news/diablo2?taggedWith=patch-notes (cxpProductId=blt54fbd3787a705054 필터링) |
 | https://diablo4.blizzard.com | ALLOWED | `diablo4` | ✓ | 로그인/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-04-10 | 디아블로 IV 공식 사이트. 패치노트: news.blizzard.com/ko-kr/api/news/diablo4?taggedWith=patch-notes |
 | https://aion2.plaync.com | ALLOWED | `aion2` | ✓ | 전체 허용 (Allow: /) | 2026-04-10 | 아이온2 공식 사이트. 패치노트: /ko-kr/board/update/list (JS 동적 렌더링, articleId 기반 URL: /ko-kr/board/update/view?articleId={id}) |
+| https://maplestory.nexon.com | ALLOWED | `maplestory` | ✓ | /home, /guide, /n23ranking, /community, /media, /support, /mymaple, /common 차단 — 패치노트(/news/update) 허용 | 2026-04-13 | 메이플스토리 공식 사이트. 패치노트: /news/update (게시글 URL: /news/update/{id}, 페이지네이션: ?page={n}) |
 
 ## API 방식 — Steam News API
 
@@ -37,3 +38,5 @@ API 엔드포인트: `https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?
 | 엘든링 | ALLOWED | 1245620 | elden-ring | ✓ | 2026-03-31 | API 키 불필요. patchnotes 태그 필터 사용 |
 | Slay the Spire 2 | ALLOWED | 2868840 | slay-the-spire-2 | ✓ | 2026-03-31 | API 키 불필요. patchnotes 태그 필터 사용. Early Access 출시(2026-03-05) |
 | 배틀그라운드 (PUBG) | ALLOWED | 578080 | `pubg` | ✓ | 2026-04-02 | API 키 불필요. patchnotes 태그 필터 사용 |
+| 드래곤퀘스트 VII 리이매진드 | ALLOWED | 2499860 | `dragon-quest-7-reimagined` | ✓ | 2026-04-10 | API 키 불필요. patchnotes 태그 필터 사용. Square Enix / HEXADRIVE. 2026-02-05 출시 |
+| 바이오하자드 레퀴엠 (Resident Evil Requiem) | ALLOWED | 3764200 | `resident-evil-requiem` | ✓ | 2026-04-10 | API 키 불필요. patchnotes 태그 필터 사용. Capcom. 2026-02-26 출시 |
