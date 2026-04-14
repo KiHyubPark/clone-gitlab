@@ -27,9 +27,6 @@ game-request:
   rate-limit:
     max-per-hour: 100
     max-per-ip-per-hour: 10
-  script:
-    python: python3
-    path: scripts/process_game_requests.py
 
 logging:
   level:

@@ -117,7 +117,8 @@ docs-pipeline → claude-docs-crawler (WEB)
 ```
 scripts/
 ├── crawl.py              CLI 진입점 — 게임 선택, 중복 제거, 저장, 전체 기간 청크 크롤링
-├── process_game_requests.py  게임 요청 큐 관리자 (Spring Boot → Claude 에이전트 트리거)
+├── process_game_requests.py  게임 추가 요청 수동 처리 — PENDING 조회 → game-selector 에이전트 실행
+├── process_url_reports.py    패치노트 제보 수동 처리 — PENDING URL 조회 → 크롤링 → JSON 저장
 ├── core/                 라이브러리 모듈 패키지
 │   ├── config.py         게임별 크롤러 매핑 + DATA_DIR 경로
 │   ├── db.py             SQLAlchemy 세션 팩토리
@@ -192,35 +193,38 @@ Spring Boot 서버 (`patch_crawling`)가 REST API를 제공합니다.
 |---|---|
 | `GET /api/patch-notes` | 패치노트 목록 (game, category, from, to, page, size 파라미터) |
 | `GET /api/games` | 게임 목록 (이름순) |
-| `POST /api/game-requests` | 게임 추가 요청 등록 (프론트엔드 → 자동 크롤러 트리거) |
+| `POST /api/game-requests` | 게임 추가 요청 등록 (레이트 리밋 체크 + DB 저장) |
 | `GET /api/game-requests` | 전체 게임 요청 목록 |
 | `GET /api/game-requests/pending` | PENDING 상태 요청 목록 |
 | `PATCH /api/game-requests/{id}/status` | 요청 상태 업데이트 (스크립트 전용) |
+| `POST /api/url-reports` | 패치노트 제보 등록 (누락 패치노트 URL 신고) |
+| `GET /api/url-reports` | 전체 URL 제보 목록 |
+| `GET /api/url-reports/pending` | 미처리 URL 제보 목록 |
+| `PATCH /api/url-reports/{id}/processed` | 제보 처리 완료 마킹 (스크립트 전용) |
 
 로컬 실행: `./gradlew bootRun` (포트 8080)
 
-### 게임 추가 요청 자동 처리 흐름
+### 게임 추가 요청 처리 흐름
 
-프론트에서 POST 요청 → Spring Boot → 비동기 스크립트 트리거 → Claude 에이전트 실행
+프론트에서 POST 요청 → Spring Boot DB 저장 (자동 처리 없음) → 수동 스크립트 실행
 
 ```
 POST /api/game-requests
     │
     ▼
 GameRequestService.create()
-    ├─ 레이트 리밋 체크 (1시간 내 최대 100건, application.yml 설정 / Redis 연결 실패 시 건너뜀)
-    ├─ DB에 PENDING 상태로 저장
-    └─ GameRequestScriptRunner.trigger() [비동기]
-            │  AtomicBoolean으로 중복 실행 방지
-            ▼
-    process_game_requests.py (한 번 실행)
-            ├─ GET /api/game-requests/pending 조회
-            └─ 각 요청:
-                ├─ PATCH 상태 → PROCESSING
-                ├─ claude --agent game-selector 실행 (5분 타임아웃)
-                │   성공 → PATCH 상태 → DONE + 초기 크롤링 (3~6개월)
-                │   실패 → PATCH 상태 → FAILED + failReason 분류
-                └─ 완료 후 새 PENDING 있으면 자동 재실행 (최대 1회)
+    ├─ 레이트 리밋 체크 (Redis / 연결 실패 시 건너뜀)
+    └─ DB에 PENDING 상태로 저장
+
+수동 처리 시:
+python scripts/process_game_requests.py
+    ├─ GET /api/game-requests/pending 조회
+    └─ 각 요청:
+        ├─ PATCH 상태 → PROCESSING
+        ├─ claude --agent game-selector 실행 (5분 타임아웃)
+        │   성공 → PATCH 상태 → DONE + 초기 크롤링 (3~6개월)
+        │   실패 → PATCH 상태 → FAILED + failReason 분류
+        └─ 완료 후 새 PENDING 있으면 자동 재실행 (최대 1회)
 ```
 
 **failReason 분류**: `LOGIN_REQUIRED` / `ROBOTS_BLOCKED` / `NO_PATCH_PAGE` / `UNKNOWN`
@@ -235,15 +239,33 @@ GameRequestService.create()
 > - `process_game_requests.py` → **큐 관리자**: 어떤 게임을 등록할지 추적
 > - `game-selector` 에이전트  → **실행자**: 사이트 분석 + 크롤러 코드 생성 + DB INSERT
 
+### 패치노트 제보 처리 흐름
+
+프론트 모달 "패치노트 제보" 탭 → Spring Boot DB 저장 → 수동 스크립트 실행
+
+```
+POST /api/url-reports
+    │
+    ▼
+UrlReportService.create()
+    └─ DB에 PENDING 상태로 저장
+
+수동 처리 시:
+python scripts/process_url_reports.py
+    ├─ GET /api/url-reports/pending 조회
+    ├─ game_slug별 그룹핑
+    ├─ 기존 JSON 중복 URL 필터링
+    ├─ 페이지 메타데이터 파싱 → patch/data/{slug}.json 저장
+    └─ PATCH /api/url-reports/{id}/processed 마킹
+```
+
 ### 레이트 리밋 설정 (application.yml)
 
 ```yaml
 game-request:
   rate-limit:
     max-per-hour: 100
-  script:
-    python: python3
-    path: scripts/process_game_requests.py
+    max-per-ip-per-hour: 10
 ```
 
 ## 프론트엔드 구조 (patch/)
@@ -256,10 +278,11 @@ patch/src/
 │   └── globals.css
 ├── components/
 │   └── blocks/
-│       ├── patch-notes-view.tsx   게임 사이드바 + 날짜 필터 + 컬럼 배치 (API 호출)
-│       └── patch-notes-columns.tsx 무한 스크롤 카드 컬럼 (motion)
+│       ├── patch-notes-view.tsx    게임 사이드바 + 날짜 필터 + 컬럼 배치 (API 호출)
+│       ├── patch-notes-columns.tsx 무한 스크롤 카드 컬럼 (motion)
+│       └── game-request-modal.tsx  게임 추가/패치노트 제보 탭 모달
 └── lib/
-    └── patch-notes.ts      fetchPatchNotes() / fetchGames() — Spring Boot API 호출
+    └── patch-notes.ts      fetchPatchNotes() / fetchGames() / submitGameRequest() / submitUrlReport()
 ```
 
 ### 주요 동작
@@ -272,6 +295,19 @@ patch/src/
 | 날짜 필터 | 기간 드롭다운(전체/1개월/3개월/6개월/1년) + from/to date picker — 기본값 3개월 |
 | 카드 표시 | 3컬럼 무한 스크롤 (motion) — 클릭 시 `source` URL로 이동 |
 | 정지 모드 | ⏸ 정지 버튼 — 스크롤 멈추고 전체 목록 탐색 가능 |
+
+### 게임 요청 모달 (game-request-modal.tsx)
+
+두 개의 탭으로 구성된 단일 모달:
+
+| 탭 | 입력 | API |
+|---|---|---|
+| 추가 요청 | gameName(필수), siteUrl(선택), memo(선택) | `POST /api/game-requests` |
+| 패치노트 제보 | 게임 검색 드롭다운(필수) + URL(필수) | `POST /api/url-reports` |
+
+- 각 탭의 phase 상태 독립 관리 (`form → confirm → pending → success/error`)
+- confirm/success 단계에서 탭 UI 숨김
+- 탭 전환 시 드롭다운 닫힘
 
 ### 새 게임 추가 시 프론트 작업
 
