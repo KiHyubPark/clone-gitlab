@@ -7,7 +7,9 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "url_reports")
+@Table(name = "url_reports", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"game_slug", "url"})
+})
 @Getter
 @NoArgsConstructor
 public class UrlReport {
@@ -16,7 +18,7 @@ public class UrlReport {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "game_slug", nullable = false)
     private String gameSlug;
 
     @Column(nullable = false, length = 500)

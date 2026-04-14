@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface UrlReportRepository extends JpaRepository<UrlReport, Long> {
     List<UrlReport> findByProcessedFalseOrderByCreatedAtAsc();
+    boolean existsByGameSlugAndUrl(String gameSlug, String url);
 }

@@ -18,6 +18,9 @@ public class UrlReportService {
 
     @Transactional
     public UrlReportResponse create(UrlReportCreateDto dto) {
+        if (urlReportRepository.existsByGameSlugAndUrl(dto.gameSlug(), dto.url())) {
+            throw new IllegalStateException("이미 제보된 URL입니다.");
+        }
         UrlReport saved = urlReportRepository.save(UrlReport.create(dto.gameSlug(), dto.url()));
         return toResponse(saved);
     }
