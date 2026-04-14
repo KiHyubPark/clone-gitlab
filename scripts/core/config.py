@@ -25,4 +25,5 @@ GAMES = {
     "diablo4":          {"crawler": "diablo4",                     "name": "디아블로 IV",              "image": "/games/diablo4.png",          "category": "pc"},
     "aion2":            {"crawler": "aion2",                        "name": "아이온2",                  "image": "/games/aion2.png",            "category": "pc"},
     "dragon-quest-7-reimagined": {"crawler": "steam", "appid": "2499860", "name": "드래곤퀘스트 VII 리이매진드", "image": "/games/dragon-quest-7-reimagined.png", "category": "pc"},
+    "resident-evil-requiem": {"crawler": "steam", "appid": "3764200", "name": "바이오하자드 레퀴엠", "image": "/games/resident-evil-requiem.png", "category": "pc"},
 }

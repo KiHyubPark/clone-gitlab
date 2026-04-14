@@ -103,3 +103,12 @@ game-selector 에이전트 실행 시 자동으로 기록됩니다.
 | 크롤러 작성 | Steam 공용 크롤러 재사용 (0분) |
 
 비고: site-registry에 2026-04-10 이미 등록. config.py + CLAUDE.md 업데이트만 수행.
+
+## 바이오하자드 레퀴엠 (2026-04-13)
+
+| 단계 | 소요 시간 |
+|------|-----------|
+| game-selector (사이트 탐색 + 등록) | 이미 등록됨 (site-registry 확인) |
+| 크롤러 작성 | 1분 50초 |
+
+비고: site-registry에 2026-04-10 이미 등록 (appid: 3764200). config.py + CLAUDE.md 업데이트 + DB INSERT 수행.

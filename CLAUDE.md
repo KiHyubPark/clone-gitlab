@@ -163,6 +163,7 @@ scripts/
 | Slay the Spire 2 | 2868840 | `slay-the-spire-2` |
 | 배틀그라운드 | 578080 | `pubg` |
 | 드래곤퀘스트 VII 리이매진드 | 2499860 | `dragon-quest-7-reimagined` |
+| 바이오하자드 레퀴엠 | 3764200 | `resident-evil-requiem` |
 
 ## 저장 데이터 형식
 
