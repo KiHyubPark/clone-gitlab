@@ -248,6 +248,7 @@ POST /api/url-reports
     │
     ▼
 UrlReportService.create()
+    ├─ 동일 game_slug + URL 중복 여부 확인 (409 Conflict 반환)
     └─ DB에 PENDING 상태로 저장
 
 수동 처리 시:

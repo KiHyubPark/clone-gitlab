@@ -26,17 +26,21 @@ description: Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure S
 |------|---------|
 | `src/main/java/com/clone/patch_crawling/controller/PatchNoteController.java` | 패치노트 컨트롤러 |
 | `src/main/java/com/clone/patch_crawling/controller/GameRequestController.java` | 게임 요청 컨트롤러 |
+| `src/main/java/com/clone/patch_crawling/controller/UrlReportController.java` | 패치노트 제보 컨트롤러 |
 | `src/main/java/com/clone/patch_crawling/service/PatchNoteService.java` | 패치노트 서비스 |
 | `src/main/java/com/clone/patch_crawling/service/GameRequestService.java` | 게임 요청 서비스 |
-| `src/main/java/com/clone/patch_crawling/service/GameRequestScriptRunner.java` | 게임 요청 스크립트 실행기 |
-| `src/main/java/com/clone/patch_crawling/config/AsyncConfig.java` | 비동기 스레드풀 설정 |
+| `src/main/java/com/clone/patch_crawling/service/UrlReportService.java` | 패치노트 제보 서비스 |
 | `src/main/java/com/clone/patch_crawling/exception/TooManyRequestsException.java` | 요청 한도 초과 예외 |
+| `src/main/java/com/clone/patch_crawling/exception/GlobalExceptionHandler.java` | 전역 예외 핸들러 (409 Conflict 포함) |
 | `src/main/java/com/clone/patch_crawling/repository/PendingGameRequestRepository.java` | 게임 요청 JPA 리포지토리 |
+| `src/main/java/com/clone/patch_crawling/repository/UrlReportRepository.java` | 패치노트 제보 JPA 리포지토리 |
 | `src/main/java/com/clone/patch_crawling/dto/PatchNoteResponse.java` | 패치노트 응답 DTO |
 | `src/main/java/com/clone/patch_crawling/dto/GameRequestResponse.java` | 게임 요청 응답 DTO |
 | `src/main/java/com/clone/patch_crawling/dto/GameRequestCreateDto.java` | 게임 요청 생성 DTO |
 | `src/main/java/com/clone/patch_crawling/dto/GameRequestStatusUpdateDto.java` | 게임 요청 상태 업데이트 DTO |
 | `src/main/java/com/clone/patch_crawling/dto/PageResponse.java` | 페이지 응답 DTO |
+| `src/main/java/com/clone/patch_crawling/dto/UrlReportCreateDto.java` | 패치노트 제보 생성 DTO |
+| `src/main/java/com/clone/patch_crawling/dto/UrlReportResponse.java` | 패치노트 제보 응답 DTO |
 | `src/main/java/com/clone/patch_crawling/mapper/PatchNoteMapper.java` | 패치노트 MapStruct 매퍼 |
 | `src/main/java/com/clone/patch_crawling/mapper/GameRequestMapper.java` | 게임 요청 MapStruct 매퍼 |
 | `build.gradle` | annotationProcessor 순서 확인 |
@@ -217,14 +221,6 @@ grep -n "max-per-hour\|max-per-ip-per-hour\|rate-limit" src/main/resources/appli
 **PASS:** `max-per-hour`와 `max-per-ip-per-hour` 설정이 모두 존재  
 **FAIL:** 설정 누락 또는 한쪽만 존재 (IP 제한 없이 전체 제한만 있으면 단일 IP 남용 가능)
 
-```bash
-# 스크립트 경로 설정 확인
-grep -n "script\|python" src/main/resources/application.yml
-```
-
-**PASS:** `script.path`와 `script.python` 설정이 존재  
-**FAIL:** 스크립트 경로 하드코딩 또는 설정 누락
-
 ---
 
 ## Output Format
@@ -242,7 +238,8 @@ grep -n "script\|python" src/main/resources/application.yml
 | JPA Specification root.join() 없음 | service/*.java | PASS / FAIL | |
 | 엔티티 직접 노출 없음 | controller/*.java | PASS / FAIL | |
 | failReason enum 일치 | process_game_requests.py ↔ Java enum | PASS / FAIL | |
-| application.yml 레이트 리밋 설정 | application.yml | PASS / FAIL | |
+| application.yml 레이트 리밋 설정 (`max-per-hour`, `max-per-ip-per-hour`) | application.yml | PASS / FAIL | |
+| 중복 제보 방지 (UrlReport unique constraint + 서비스 레벨 체크) | UrlReport.java, UrlReportRepository.java, UrlReportService.java | PASS / FAIL | |
 
 ## Exceptions
 
@@ -253,3 +250,4 @@ grep -n "script\|python" src/main/resources/application.yml
 3. **`PageResponse` 같은 페이지 래퍼 DTO** — record가 아닌 class여도 무방 (페이징 라이브러리 통합 목적)
 4. **테스트 코드의 DTO 직접 생성** — `src/test/` 하위 파일은 검증 제외
 5. **`@Mapping(expression = "java(...)")` 사용** — MapStruct가 자동 매핑할 수 없는 복합 필드(예: slug 조합)에 한해 허용
+6. **`UrlReportService`의 내부 `toResponse()` 메서드** — 소규모 CRUD 서비스(필드 3~4개)는 MapStruct 없이 private 변환 메서드를 직접 작성해도 허용. MapStruct를 도입할 만큼 변환 로직이 복잡하지 않은 경우에 해당
