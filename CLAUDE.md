@@ -260,6 +260,20 @@ python scripts/process_url_reports.py
     └─ PATCH /api/url-reports/{id}/processed 마킹
 ```
 
+크롤러가 왜 해당 URL을 놓쳤는지 분석이 필요한 경우 `crawl-miss-analyzer` 에이전트를 사용합니다:
+
+```
+"{game_slug} 크롤러가 이 URL을 왜 못 잡았는지 분석해줘: {url}"
+    ↓
+crawl-miss-analyzer 에이전트
+  ├─ 해당 게임의 크롤러 코드 분석
+  ├─ 목록 페이지 직접 확인 (최대 5페이지)
+  ├─ 필터/정규식/페이지네이션 조건 추적
+  └─ 원인 분류 + 코드 수정 방향 제안 (자동 수정 없음)
+```
+
+**원인 유형**: `URL_FILTER` / `KEYWORD_FILTER` / `REGEX_MISMATCH` / `PAGINATION_LIMIT` / `DATE_CUTOFF` / `DIFFERENT_SECTION` / `SITE_STRUCTURE_CHANGED` / `ACCESS_RESTRICTED` / `ALREADY_CRAWLED`
+
 ### 레이트 리밋 설정 (application.yml)
 
 ```yaml
