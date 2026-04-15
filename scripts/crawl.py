@@ -81,9 +81,18 @@ def _tui_select(title: str, items: list[str], multi: bool = True) -> list[int]:
         except Exception:
             pass
 
+        scroll_offset = 0
+
         while True:
             stdscr.erase()
             h, w = stdscr.getmaxyx()
+            visible = h - 5  # 헤더 3줄 + 하단 경고 1줄 + 여유 1줄
+
+            # 스크롤: cursor가 보이는 영역 밖으로 나가면 조정
+            if cursor < scroll_offset:
+                scroll_offset = cursor
+            elif cursor >= scroll_offset + visible:
+                scroll_offset = cursor - visible + 1
 
             stdscr.addstr(0, 0, f" {title} ", curses.A_BOLD)
             if multi:
@@ -91,10 +100,17 @@ def _tui_select(title: str, items: list[str], multi: bool = True) -> list[int]:
             else:
                 stdscr.addstr(1, 0, " ↑↓ 이동  Enter 선택")
 
-            for i, label in enumerate(items):
-                row = i + 3
-                if row >= h - 2:
+            # 스크롤 위치 표시 (목록이 잘렸을 때)
+            total = len(items)
+            if total > visible:
+                stdscr.addstr(2, 0, f" ({scroll_offset + 1}–{min(scroll_offset + visible, total)}/{total})")
+
+            for idx in range(visible):
+                i = scroll_offset + idx
+                if i >= total:
                     break
+                label = items[i]
+                row = idx + 3
                 if multi:
                     marker = "[x]" if checked[i] else "[ ]"
                     line = f"  {marker} {label}"

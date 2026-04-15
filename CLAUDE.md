@@ -43,16 +43,24 @@ scripts/crawl.py
   └─ 전체 기간 선택 시 6개월 단위 청크 소급 (최대 2년, 빈 청크 발생 시 조기 종료)
 
 scripts/crawlers/
-  ├─ steam.py        Steam News API — enddate 기반 배치 페이징, known slug 조기 종료
-  ├─ blizzard.py     Blizzard 비공개 API — 하스스톤 전용
-  ├─ riot.py         __NEXT_DATA__ (articleCardGrid blade) 파싱 — LOL, 발로란트
-  ├─ overwatch.py    월별 HTML 앵커 추출 — 기존 데이터 최신 날짜 기준 해당 월부터만 요청
-  ├─ wow.py          HTML <script id="model"> JSON 추출 (브레이스 카운터 방식)
-  ├─ nikke.py        playerinfinite CMS API (POST, x-gameid=16)
-  ├─ crimson_desert.py Pearl Abyss 공지 API
-  ├─ maple_world.py  Nexon Community REST API (board/6698/threads)
-  ├─ lost_ark.py     HTML list__title / list__date 파싱, ?page=N 페이지네이션
-  └─ registry.py     크롤러 디스패처 — crawler 이름 → 모듈 매핑, 새 게임 추가 시 여기만 수정
+  ├─ steam.py              Steam News API — enddate 기반 배치 페이징, known slug 조기 종료
+  ├─ blizzard.py           Blizzard 비공개 API — 하스스톤 전용
+  ├─ riot.py               __NEXT_DATA__ (articleCardGrid blade) 파싱 — LOL, 발로란트
+  ├─ overwatch.py          월별 HTML 앵커 추출 — 기존 데이터 최신 날짜 기준 해당 월부터만 요청
+  ├─ wow.py                HTML <script id="model"> JSON 추출 (브레이스 카운터 방식)
+  ├─ nikke.py              playerinfinite CMS API (POST, x-gameid=16)
+  ├─ crimson_desert.py     Pearl Abyss 공지 API
+  ├─ maple_world.py        Nexon Community REST API (board/6698/threads)
+  ├─ lost_ark.py           HTML list__title / list__date 파싱, ?page=N 페이지네이션
+  ├─ baram.py              바람의나라 크롤러
+  ├─ dnf.py                던전앤파이터 크롤러
+  ├─ seven_knights_reverse.py 세븐나이츠 리버스 크롤러
+  ├─ lineage_classic.py    리니지 클래식 크롤러
+  ├─ mabinogi_mobile.py    마비노기 모바일 크롤러
+  ├─ diablo2.py            D2R — Blizzard News API (Primary: diablo2 섹션 + Fallback: diablo-ii-resurrected 태그)
+  ├─ diablo4.py            디아블로 IV 크롤러
+  ├─ aion2.py              아이온2 크롤러
+  └─ registry.py           크롤러 디스패처 — crawler 이름 → 모듈 매핑, 새 게임 추가 시 여기만 수정
 
 → patch/data/{game-slug}.json
 ```
@@ -73,7 +81,9 @@ game-selector 에이전트
   1. scripts/core/config.py GAMES 딕셔너리에 추가
   2. scripts/crawlers/ 에 크롤러 추가 (필요 시)
   3. scripts/crawlers/registry.py _MODULES에 크롤러 추가
-  4. CLAUDE.md 등록된 게임 테이블 업데이트
+  4. CLAUDE.md 두 곳 업데이트:
+     - scripts/crawlers/ 트리에 새 크롤러 항목 추가
+     - 등록된 게임 테이블 (WEB 또는 Steam API 방식) 추가
   5. DB에 게임 INSERT (아래 프론트엔드 섹션 참고)
   6. /verify-game-registration 스킬로 등록 정합성 확인
   7. 초기 데이터 수집 — 1달치 스크립트 실행:
@@ -255,12 +265,18 @@ UrlReportService.create()
 python scripts/process_url_reports.py
     ├─ GET /api/url-reports/pending 조회
     ├─ game_slug별 그룹핑
-    ├─ 기존 JSON 중복 URL 필터링
-    ├─ 페이지 메타데이터 파싱 → patch/data/{slug}.json 저장
-    └─ PATCH /api/url-reports/{id}/processed 마킹
+    │
+    ├─ [1단계] DB + JSON 저장
+    │   ├─ DB에서 기존 source URL 목록 로드 (중복 체크)
+    │   ├─ 미등록 URL만 필터링 → 페이지 메타데이터 파싱
+    │   ├─ DB upsert_batch → export_json (JSON 동기화)
+    │   └─ PATCH /api/url-reports/{id}/processed 마킹
+    │
+    └─ [2단계] crawl-miss-analyzer 에이전트 자동 실행
+        └─ game_slug별 제보 URL 전달 → 원인 분석 + 크롤러 수정
 ```
 
-크롤러가 왜 해당 URL을 놓쳤는지 분석이 필요한 경우 `crawl-miss-analyzer` 에이전트를 사용합니다:
+`crawl-miss-analyzer` 에이전트는 `process_url_reports.py` 2단계에서 자동 호출되며, 단독으로도 사용할 수 있습니다:
 
 ```
 "{game_slug} 크롤러가 이 URL을 왜 못 잡았는지 분석해줘: {url}"
@@ -269,7 +285,7 @@ crawl-miss-analyzer 에이전트
   ├─ 해당 게임의 크롤러 코드 분석
   ├─ 목록 페이지 직접 확인 (최대 5페이지)
   ├─ 필터/정규식/페이지네이션 조건 추적
-  └─ 원인 분류 + 코드 수정 방향 제안 (자동 수정 없음)
+  └─ 원인 분류 + 수정 가능한 원인(URL_FILTER / KEYWORD_FILTER / REGEX_MISMATCH / PAGINATION_LIMIT)은 크롤러 직접 수정
 ```
 
 **원인 유형**: `URL_FILTER` / `KEYWORD_FILTER` / `REGEX_MISMATCH` / `PAGINATION_LIMIT` / `DATE_CUTOFF` / `DIFFERENT_SECTION` / `SITE_STRUCTURE_CHANGED` / `ACCESS_RESTRICTED` / `ALREADY_CRAWLED`
