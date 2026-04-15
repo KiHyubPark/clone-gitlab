@@ -3,7 +3,7 @@
 누락 패치노트 URL 제출 처리 스크립트
 
 프론트엔드에서 제출된 url_reports를 일괄 처리한다.
-게임 slug별로 제출된 URL을 분석하여 해당 게임의 JSON 데이터에 없는 항목을 추가한다.
+게임 slug별로 제출된 URL을 분석하여 DB + JSON 모두에 추가한다.
 
 실행:
     python scripts/process_url_reports.py            # 한 번 실행
@@ -12,10 +12,10 @@
     GET /api/url-reports/pending
         └─ game_slug별 그룹핑
             └─ 각 그룹:
-                ├─ 기존 data/{slug}.json에서 source URL 목록 로드
+                ├─ DB에서 기존 source URL 목록 로드 (중복 체크)
                 ├─ 제출된 URL 중 미등록된 것만 필터링
                 ├─ 각 URL에서 메타데이터(제목, 날짜) 파싱 시도
-                ├─ JSON에 추가 (slug 중복 방지, 날짜순 정렬)
+                ├─ DB upsert_batch → export_json (JSON 동기화)
                 └─ PATCH /api/url-reports/{id}/processed
 """
 
@@ -25,12 +25,15 @@ import sys
 import urllib.error
 import urllib.request
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 from core.config import DATA_DIR, GAMES
+from core.db import get_session
+from core import repository
+from core.models import PatchNote
 
 API_BASE = "http://localhost:8080/api/url-reports"
 
@@ -57,23 +60,6 @@ def api_patch(path: str) -> dict:
     )
     with urllib.request.urlopen(req, timeout=10) as resp:
         return json.loads(resp.read())
-
-
-# ─── 데이터 로드/저장 ──────────────────────────────────────────────────────
-
-def load_existing(slug: str) -> list[dict]:
-    path = DATA_DIR / f"{slug}.json"
-    if not path.exists():
-        return []
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
-
-
-def save_data(slug: str, entries: list[dict]) -> None:
-    path = DATA_DIR / f"{slug}.json"
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(entries, f, ensure_ascii=False, indent=2)
-        f.write("\n")
 
 
 # ─── URL 메타데이터 파싱 ───────────────────────────────────────────────────
@@ -127,9 +113,7 @@ def _fetch_page_meta(url: str) -> dict | None:
 def _url_to_slug(url: str, existing_slugs: set[str]) -> str:
     """URL 마지막 세그먼트를 slug로 변환한다. 충돌 시 -2, -3 부여."""
     segment = url.rstrip("/").rsplit("/", 1)[-1]
-    # 쿼리스트링 제거
     segment = segment.split("?")[0].split("#")[0]
-    # 알파벳/숫자/하이픈만 허용
     slug = re.sub(r"[^a-zA-Z0-9-]", "-", segment).strip("-").lower()
     slug = re.sub(r"-{2,}", "-", slug) or "patch"
 
@@ -141,10 +125,15 @@ def _url_to_slug(url: str, existing_slugs: set[str]) -> str:
     return slug
 
 
+def _parse_date(date_str: str) -> date:
+    y, m, d = date_str.split("-")
+    return date(int(y), int(m), int(d))
+
+
 # ─── 핵심 처리 ─────────────────────────────────────────────────────────────
 
-def process_group(slug: str, reports: list[dict]) -> int:
-    """한 game_slug에 대한 URL 목록을 처리하고, 처리한 report ID 목록을 반환한다."""
+def process_group(session, slug: str, reports: list[dict]) -> int:
+    """한 game_slug에 대한 URL 목록을 DB + JSON에 저장하고 처리한 report 수를 반환한다."""
     if slug not in GAMES:
         print(f"  [warn] '{slug}'은 GAMES에 없는 게임 slug — 스킵")
         for r in reports:
@@ -154,11 +143,10 @@ def process_group(slug: str, reports: list[dict]) -> int:
                 pass
         return len(reports)
 
-    existing = load_existing(slug)
-    existing_sources = {_normalize_url(e["source"]) for e in existing}
-    existing_slugs = {e["slug"] for e in existing}
+    existing_sources = repository.get_existing_sources(session, slug)
+    existing_slugs = repository.get_existing_slugs(session, slug)
 
-    new_entries: list[dict] = []
+    new_entities: list[PatchNote] = []
     processed_ids: list[int] = []
 
     for report in reports:
@@ -175,29 +163,28 @@ def process_group(slug: str, reports: list[dict]) -> int:
 
         title = (meta or {}).get("title") or url.rsplit("/", 1)[-1]
         date_str = (meta or {}).get("date") or datetime.today().strftime("%Y-%m-%d")
+        entry_slug = _url_to_slug(url, existing_slugs | {e.slug for e in new_entities})
 
-        entry_slug = _url_to_slug(url, existing_slugs | {e["slug"] for e in new_entries})
-
-        entry = {
-            "title": title,
-            "published_at": date_str,
-            "source": url,
-            "slug": entry_slug,
-        }
+        entity = PatchNote(
+            game_slug=slug,
+            title=title,
+            published_at=_parse_date(date_str),
+            source=url,
+            slug=entry_slug,
+        )
         print(f"    [add] {title!r} ({date_str})")
-        new_entries.append(entry)
+        new_entities.append(entity)
         existing_sources.add(url)
         processed_ids.append(report_id)
 
-    if new_entries:
-        merged = existing + new_entries
-        merged.sort(key=lambda x: x["published_at"])
-        save_data(slug, merged)
-        print(f"  [save] {slug}.json — +{len(new_entries)}개 추가 (총 {len(merged)}개)")
+    if new_entities:
+        inserted = repository.upsert_batch(session, slug, new_entities)
+        repository.export_json(session, slug, DATA_DIR)
+        total = len(repository.find_by_game(session, slug))
+        print(f"  [save] {slug} — +{inserted}개 추가 (총 {total}개)")
     else:
         print(f"  [skip] {slug} — 새 항목 없음")
 
-    # processed 마킹
     for rid in processed_ids:
         try:
             api_patch(f"/{rid}/processed")
@@ -221,15 +208,18 @@ def main() -> None:
 
     print(f"[url-reports] {len(pending)}개 처리 시작")
 
-    # game_slug별 그룹핑
     groups: dict[str, list[dict]] = defaultdict(list)
     for report in pending:
         groups[report["gameSlug"]].append(report)
 
-    total = 0
-    for slug, reports in groups.items():
-        print(f"\n[{slug}] {len(reports)}개 URL 처리")
-        total += process_group(slug, reports)
+    session = get_session()
+    try:
+        total = 0
+        for slug, reports in groups.items():
+            print(f"\n[{slug}] {len(reports)}개 URL 처리")
+            total += process_group(session, slug, reports)
+    finally:
+        session.close()
 
     print(f"\n[url-reports] 완료 — 총 {total}개 처리")
 
