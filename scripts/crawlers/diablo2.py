@@ -8,7 +8,7 @@ API: news.blizzard.com/ko-kr/api/news/diablo2?taggedWith=patch-notes
 import json
 import re
 import urllib.request
-from urllib.parse import urlparse, unquote
+from urllib.parse import unquote
 
 API_URL = (
     "https://news.blizzard.com/ko-kr/api/news/diablo2"

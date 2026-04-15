@@ -2,7 +2,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
-    BigInteger, Date, DateTime, Enum, ForeignKey, Index, String, Text,
+    BigInteger, Date, DateTime, Enum, ForeignKey, Index, String,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
