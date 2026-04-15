@@ -147,20 +147,28 @@ if not any(kw in title for kw in PATCH_KEYWORDS):
 
 ---
 
-## Step 7 — 수정 가능한 경우 패치 제안
+## Step 7 — 수정 가능한 경우 크롤러 직접 수정
 
-원인이 `URL_FILTER`, `KEYWORD_FILTER`, `REGEX_MISMATCH`, `PAGINATION_LIMIT` 인 경우에는 구체적인 코드 수정안을 제시합니다.
+원인이 `URL_FILTER`, `KEYWORD_FILTER`, `REGEX_MISMATCH`, `PAGINATION_LIMIT` 인 경우 크롤러 파일을 직접 수정합니다.
 
-예시:
-```python
-# 현재 (lost_ark.py)
-PATCH_KEYWORDS = ["업데이트 내역", "클라이언트 패치"]
+### 수정 원칙
 
-# 제안 — "핫픽스" 키워드 추가
-PATCH_KEYWORDS = ["업데이트 내역", "클라이언트 패치", "핫픽스"]
-```
+- **최소 변경** — 해당 필터/패턴/상수만 수정, 주변 코드 건드리지 않음
+- **하위 호환** — 기존에 수집되던 항목이 빠지지 않도록 주의 (키워드 추가 시 기존 키워드 유지)
+- **수정 후 출력** — 변경된 diff를 출력하여 무엇이 바뀌었는지 명시
 
-**사용자 승인 없이 코드 수정하지 않음** — 제안만 출력하고 "수정할까요?" 형식으로 확인을 요청합니다.
+### 원인별 수정 방법
+
+| 원인 | 수정 위치 | 수정 방법 |
+|------|----------|----------|
+| `URL_FILTER` | 크롤러 `url_filter` 값 또는 `_is_patch_note()` | 조건 완화 또는 추가 패턴 허용 |
+| `KEYWORD_FILTER` | 크롤러 `PATCH_KEYWORDS` 리스트 | 누락된 키워드 추가 |
+| `REGEX_MISMATCH` | 크롤러 정규식 패턴 | 제보 URL/항목을 매칭하도록 패턴 수정 |
+| `PAGINATION_LIMIT` | 크롤러 페이지 상한 (`range(1, N)`) | N 증가 |
+
+### 수정 불가 원인
+
+`DATE_CUTOFF`, `DIFFERENT_SECTION`, `SITE_STRUCTURE_CHANGED`, `ACCESS_RESTRICTED`, `ALREADY_CRAWLED` 는 코드 수정으로 해결되지 않으므로 분석 결과만 출력합니다.
 
 ---
 
@@ -169,6 +177,6 @@ PATCH_KEYWORDS = ["업데이트 내역", "클라이언트 패치", "핫픽스"]
 - WebFetch 실패 시 "접근 불가" 원인으로 기록하고 계속 진행
 - 목록 페이지 전체를 다 뒤지는 대신 최대 5페이지까지만 확인 (시간 절약)
 - Steam 크롤러(`steam.py`)는 목록 확인 대신 Steam News API 직접 조회
-- **코드 자동 수정 금지** — 분석 및 제안만 수행
+- 수정 가능한 원인은 크롤러 파일을 직접 수정 — 승인 요청 없이 즉시 적용
 - 일괄 분석 시 game_slug별로 그룹핑하여 보고
 - 제보된 URL이 이미 `data/{slug}.json`에 존재하면 "중복 제보"로 처리 (`ALREADY_CRAWLED`)
