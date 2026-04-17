@@ -72,7 +72,7 @@ grep -oE '"crawler": "[^"]+' scripts/core/config.py | grep -oE '[^"]+$' | sort -
 ```
 
 ```bash
-grep -oE '"[a-z_]+":' scripts/crawlers/registry.py | grep -oE '"[^"]+"' | tr -d '"' | sort -u
+grep -oE '"[a-z0-9_]+":' scripts/crawlers/registry.py | grep -oE '"[^"]+"' | tr -d '"' | sort -u
 ```
 
 두 목록 비교: config.py의 모든 crawler 이름이 registry.py `_MODULES`에 있는지 확인.
