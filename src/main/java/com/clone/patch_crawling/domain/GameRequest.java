@@ -7,10 +7,10 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "pending_game_requests")
+@Table(name = "game_requests")
 @Getter
 @NoArgsConstructor
-public class PendingGameRequest {
+public class GameRequest {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -42,8 +42,8 @@ public class PendingGameRequest {
 
     private LocalDateTime updatedAt;
 
-    public static PendingGameRequest create(String gameName, String siteUrl, String memo, String clientIp) {
-        PendingGameRequest req = new PendingGameRequest();
+    public static GameRequest create(String gameName, String siteUrl, String memo, String clientIp) {
+        GameRequest req = new GameRequest();
         req.gameName = gameName;
         req.siteUrl = siteUrl;
         req.memo = memo;

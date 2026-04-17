@@ -1,13 +1,13 @@
 package com.clone.patch_crawling.service;
 
-import com.clone.patch_crawling.domain.PendingGameRequest;
+import com.clone.patch_crawling.domain.GameRequest;
 import com.clone.patch_crawling.domain.RequestStatus;
 import com.clone.patch_crawling.dto.GameRequestCreateDto;
 import com.clone.patch_crawling.dto.GameRequestResponse;
 import com.clone.patch_crawling.dto.GameRequestStatusUpdateDto;
 import com.clone.patch_crawling.exception.TooManyRequestsException;
 import com.clone.patch_crawling.mapper.GameRequestMapper;
-import com.clone.patch_crawling.repository.PendingGameRequestRepository;
+import com.clone.patch_crawling.repository.GameRequestRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,7 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class GameRequestService {
 
-    private final PendingGameRequestRepository pendingGameRequestRepository;
+    private final GameRequestRepository gameRequestRepository;
     private final GameRequestMapper gameRequestMapper;
     private final RedisTemplate<String, String> stringRedisTemplate;
 
@@ -37,13 +37,13 @@ public class GameRequestService {
     public GameRequestResponse create(GameRequestCreateDto dto, String clientIp) {
         checkRateLimit(clientIp);
 
-        PendingGameRequest entity = PendingGameRequest.create(
+        GameRequest entity = GameRequest.create(
                 dto.gameName(),
                 dto.siteUrl(),
                 dto.memo(),
                 clientIp);
 
-        return gameRequestMapper.toResponse(pendingGameRequestRepository.save(entity));
+        return gameRequestMapper.toResponse(gameRequestRepository.save(entity));
     }
 
     private void checkRateLimit(String clientIp) {
@@ -78,21 +78,21 @@ public class GameRequestService {
 
     @Transactional(readOnly = true)
     public GameRequestResponse findById(Long id) {
-        return pendingGameRequestRepository.findById(id)
+        return gameRequestRepository.findById(id)
                 .map(gameRequestMapper::toResponse)
                 .orElseThrow(() -> new IllegalArgumentException("GameRequest not found: id=" + id));
     }
 
     @Transactional(readOnly = true)
     public List<GameRequestResponse> findAll() {
-        return pendingGameRequestRepository.findAll().stream()
+        return gameRequestRepository.findAll().stream()
                 .map(gameRequestMapper::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<GameRequestResponse> findPending() {
-        return pendingGameRequestRepository
+        return gameRequestRepository
                 .findByStatusOrderByCreatedAtAsc(RequestStatus.PENDING)
                 .stream()
                 .map(gameRequestMapper::toResponse)
@@ -101,7 +101,7 @@ public class GameRequestService {
 
     @Transactional
     public GameRequestResponse updateStatus(Long id, GameRequestStatusUpdateDto dto) {
-        PendingGameRequest entity = pendingGameRequestRepository.findById(id)
+        GameRequest entity = gameRequestRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("GameRequest not found: id=" + id));
 
         switch (dto.status()) {
