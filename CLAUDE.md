@@ -368,3 +368,4 @@ VALUES ('game-slug', '게임 표시명', '/games/game-slug.png', 'pc', NOW());
 | `trim-permissions` | settings.local.json 권한 정리 — 중복·아티팩트·일회성 명령어 제거 |
 | `verify-spring-boot-architecture` | Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure Service / DTO record / MapStruct 패턴 준수 여부 확인 |
 | `verify-frontend-api` | 프론트엔드 API 호출 패턴 검증 — AbortController Race Condition 방지 / 에러 상태 UI 반영 / ApiError 타입 일관성 확인 |
+| `verify-frontend-ux` | 프론트엔드 UX 관례 검증 — 드롭다운 외부 클릭(ref+mousedown) / React list key / ESC 계층 동작 / 모달 backdrop 클릭 닫기 금지 |

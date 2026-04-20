@@ -13,8 +13,8 @@ description: 프론트엔드 API 호출 패턴 검증 — AbortController Race C
 
 ## When to Run
 
-- `patch/src/lib/patch-notes.ts`에 새 fetch 함수 추가 또는 기존 함수 수정 후
-- `patch/src/components/blocks/` 컴포넌트에서 API 호출 로직 추가·변경 후
+- `/Users/parker/workspace/clone/patch/src/lib/patch-notes.ts`에 새 fetch 함수 추가 또는 기존 함수 수정 후
+- `/Users/parker/workspace/clone/patch/src/components/blocks/` 컴포넌트에서 API 호출 로직 추가·변경 후
 - React hook에서 비동기 fetch를 새로 도입할 때
 - PR 제출 전 최종 점검 시
 
@@ -22,26 +22,26 @@ description: 프론트엔드 API 호출 패턴 검증 — AbortController Race C
 
 | File | Purpose |
 |------|---------|
-| `patch/src/lib/patch-notes.ts` | API 호출 함수 모음 — ApiError 타입 사용 |
-| `patch/src/components/blocks/patch-notes-view.tsx` | 패치노트 뷰 컴포넌트 — AbortController 및 에러 상태 관리 |
-| `patch/src/components/blocks/patch-notes-columns.tsx` | 무한 스크롤 컬럼 컴포넌트 |
+| `/Users/parker/workspace/clone/patch/src/lib/patch-notes.ts` | API 호출 함수 모음 — ApiError 타입 사용 |
+| `/Users/parker/workspace/clone/patch/src/components/blocks/patch-notes-view.tsx` | 패치노트 뷰 컴포넌트 — AbortController 및 에러 상태 관리 |
+| `/Users/parker/workspace/clone/patch/src/components/blocks/patch-notes-columns.tsx` | 무한 스크롤 컬럼 컴포넌트 |
 
 ## Workflow
 
 ### Step 1: AbortController Race Condition 방지 검증
 
-**파일:** `patch/src/components/blocks/patch-notes-view.tsx` (및 향후 추가될 컴포넌트)
+**파일:** `/Users/parker/workspace/clone/patch/src/components/blocks/patch-notes-view.tsx` (및 향후 추가될 컴포넌트)
 
 **검사:** `useCallback` 안에서 `await fetch(` 또는 `await fetch` 류 API 호출이 있는지 확인.
 
 ```bash
-grep -n "useCallback" patch/src/components/blocks/patch-notes-view.tsx
+grep -n "useCallback" /Users/parker/workspace/clone/patch/src/components/blocks/patch-notes-view.tsx
 ```
 
 **검사:** `abortControllerRef` (또는 유사한 ref)가 선언되어 있는지 확인.
 
 ```bash
-grep -n "AbortController\|abortController" patch/src/components/blocks/patch-notes-view.tsx
+grep -n "AbortController\|abortController" /Users/parker/workspace/clone/patch/src/components/blocks/patch-notes-view.tsx
 ```
 
 **PASS:** `useCallback` 내부에 `AbortController`가 선언되고, 새 요청 시작 전 이전 컨트롤러의 `.abort()`가 호출됨. `signal.aborted` 체크로 응답 처리 건너뜀.
@@ -77,12 +77,12 @@ const loadData = useCallback(async () => {
 
 ### Step 2: 에러 상태 UI 반영 검증
 
-**파일:** `patch/src/components/blocks/patch-notes-view.tsx` (및 향후 추가될 컴포넌트)
+**파일:** `/Users/parker/workspace/clone/patch/src/components/blocks/patch-notes-view.tsx` (및 향후 추가될 컴포넌트)
 
 **검사:** `catch` 블록에서 `setError` / `setFetchError` 등 UI 상태 업데이트가 있는지 확인.
 
 ```bash
-grep -n -A 5 "catch" patch/src/components/blocks/patch-notes-view.tsx
+grep -n -A 5 "catch" /Users/parker/workspace/clone/patch/src/components/blocks/patch-notes-view.tsx
 ```
 
 **PASS:** catch 블록에서 `setFetchError(...)` 또는 유사한 에러 상태 setter 호출이 있음. JSX에서 에러 상태를 렌더링함.
@@ -92,7 +92,7 @@ grep -n -A 5 "catch" patch/src/components/blocks/patch-notes-view.tsx
 **검사:** JSX에서 에러 상태가 렌더링되는지 확인.
 
 ```bash
-grep -n "fetchError\|errorMessage\|error &&" patch/src/components/blocks/patch-notes-view.tsx
+grep -n "fetchError\|errorMessage\|error &&" /Users/parker/workspace/clone/patch/src/components/blocks/patch-notes-view.tsx
 ```
 
 **PASS:** `{fetchError && <p>...</p>}` 또는 유사한 에러 UI 렌더링이 있음
@@ -100,12 +100,12 @@ grep -n "fetchError\|errorMessage\|error &&" patch/src/components/blocks/patch-n
 
 ### Step 3: ApiError 타입 일관성 검증
 
-**파일:** `patch/src/lib/patch-notes.ts`
+**파일:** `/Users/parker/workspace/clone/patch/src/lib/patch-notes.ts`
 
 **검사:** `throw new Error(` 사용을 감지.
 
 ```bash
-grep -n "throw new Error(" patch/src/lib/patch-notes.ts
+grep -n "throw new Error(" /Users/parker/workspace/clone/patch/src/lib/patch-notes.ts
 ```
 
 **PASS:** `throw new Error(` 가 없음 — 모든 throw가 `throw new ApiError(` 를 사용
@@ -125,7 +125,7 @@ if (!res.ok) throw new Error(`API 오류: ${res.status}`);
 **검사:** `ApiError` 클래스 정의가 있는지 확인.
 
 ```bash
-grep -n "export class ApiError" patch/src/lib/patch-notes.ts
+grep -n "export class ApiError" /Users/parker/workspace/clone/patch/src/lib/patch-notes.ts
 ```
 
 **PASS:** `export class ApiError extends Error { ... }` 정의가 있음
