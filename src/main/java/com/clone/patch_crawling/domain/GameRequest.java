@@ -13,7 +13,8 @@ import java.time.LocalDateTime;
 public class GameRequest {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "game_request_seq")
+    @SequenceGenerator(name = "game_request_seq", sequenceName = "game_request_seq", allocationSize = 1)
     private Long id;
 
     @Column(nullable = false)

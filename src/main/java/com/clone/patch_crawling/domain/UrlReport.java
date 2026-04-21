@@ -15,7 +15,8 @@ import java.time.LocalDateTime;
 public class UrlReport {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "url_report_seq")
+    @SequenceGenerator(name = "url_report_seq", sequenceName = "url_report_seq", allocationSize = 1)
     private Long id;
 
     @Column(name = "game_slug", nullable = false)

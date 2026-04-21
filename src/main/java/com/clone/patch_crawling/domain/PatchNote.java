@@ -14,7 +14,8 @@ import java.time.LocalDateTime;
 public class PatchNote {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "patch_note_seq")
+    @SequenceGenerator(name = "patch_note_seq", sequenceName = "patch_note_seq", allocationSize = 1)
     private Long id;
 
     private String title;
