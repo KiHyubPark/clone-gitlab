@@ -5,38 +5,23 @@ import com.clone.patch_crawling.domain.RequestStatus;
 import com.clone.patch_crawling.dto.GameRequestCreateDto;
 import com.clone.patch_crawling.dto.GameRequestResponse;
 import com.clone.patch_crawling.dto.GameRequestStatusUpdateDto;
-import com.clone.patch_crawling.exception.TooManyRequestsException;
 import com.clone.patch_crawling.mapper.GameRequestMapper;
 import com.clone.patch_crawling.repository.GameRequestRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GameRequestService {
 
     private final GameRequestRepository gameRequestRepository;
     private final GameRequestMapper gameRequestMapper;
-    private final RedisTemplate<String, String> stringRedisTemplate;
-
-    @Value("${game-request.rate-limit.max-per-hour:100}")
-    private int maxPerHour;
-
-    @Value("${game-request.rate-limit.max-per-ip-per-hour:10}")
-    private int maxPerIpPerHour;
 
     @Transactional
     public GameRequestResponse create(GameRequestCreateDto dto, String clientIp) {
-        checkRateLimit(clientIp);
-
         GameRequest entity = GameRequest.create(
                 dto.gameName(),
                 dto.siteUrl(),
@@ -44,36 +29,6 @@ public class GameRequestService {
                 clientIp);
 
         return gameRequestMapper.toResponse(gameRequestRepository.save(entity));
-    }
-
-    private void checkRateLimit(String clientIp) {
-        try {
-            String globalKey = "rate:game-request:global";
-            Long globalCount = stringRedisTemplate.opsForValue().increment(globalKey);
-            if (globalCount == 1) {
-                stringRedisTemplate.expire(globalKey, Duration.ofHours(1));
-            }
-            if (globalCount > maxPerHour) {
-                throw new TooManyRequestsException(
-                        "1시간 내 전체 요청 한도(" + maxPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
-            }
-
-            if (clientIp != null && !clientIp.isBlank()) {
-                String ipKey = "rate:game-request:ip:" + clientIp;
-                Long ipCount = stringRedisTemplate.opsForValue().increment(ipKey);
-                if (ipCount == 1) {
-                    stringRedisTemplate.expire(ipKey, Duration.ofHours(1));
-                }
-                if (ipCount > maxPerIpPerHour) {
-                    throw new TooManyRequestsException(
-                            "1시간 내 IP당 요청 한도(" + maxPerIpPerHour + "개)에 도달했습니다. 잠시 후 다시 시도하세요.");
-                }
-            }
-        } catch (TooManyRequestsException e) {
-            throw e;
-        } catch (Exception e) {
-            log.warn("Redis 레이트 리밋 체크 실패 — 요청 허용 처리: {}", e.getMessage());
-        }
     }
 
     @Transactional(readOnly = true)

@@ -6,7 +6,6 @@ import com.clone.patch_crawling.domain.RequestStatus;
 import com.clone.patch_crawling.dto.GameRequestCreateDto;
 import com.clone.patch_crawling.dto.GameRequestResponse;
 import com.clone.patch_crawling.dto.GameRequestStatusUpdateDto;
-import com.clone.patch_crawling.exception.TooManyRequestsException;
 import com.clone.patch_crawling.mapper.GameRequestMapper;
 import com.clone.patch_crawling.repository.GameRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,9 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -26,7 +22,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,19 +33,11 @@ class GameRequestServiceTest {
     @Mock
     private GameRequestMapper gameRequestMapper;
 
-    @Mock
-    private RedisTemplate<String, String> stringRedisTemplate;
-
-    @Mock
-    private ValueOperations<String, String> valueOperations;
-
     private GameRequestService service;
 
     @BeforeEach
     void setUp() {
-        service = new GameRequestService(gameRequestRepository, gameRequestMapper, stringRedisTemplate);
-        ReflectionTestUtils.setField(service, "maxPerHour", 100);
-        ReflectionTestUtils.setField(service, "maxPerIpPerHour", 10);
+        service = new GameRequestService(gameRequestRepository, gameRequestMapper);
     }
 
     @Test
@@ -61,61 +48,12 @@ class GameRequestServiceTest {
         var response = new GameRequestResponse(1L, "디아블로", "https://example.com", "메모",
                 RequestStatus.PENDING, null, null, LocalDateTime.now(), LocalDateTime.now());
 
-        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.increment(anyString())).thenReturn(1L);
         when(gameRequestRepository.save(any(GameRequest.class))).thenReturn(entity);
         when(gameRequestMapper.toResponse(entity)).thenReturn(response);
 
         var result = service.create(dto, "127.0.0.1");
 
         assertThat(result.gameName()).isEqualTo("디아블로");
-        verify(gameRequestRepository).save(any(GameRequest.class));
-    }
-
-    @Test
-    @DisplayName("전체 레이트 리밋 초과 시 TooManyRequestsException을 던진다")
-    void create_whenGlobalRateLimitExceeded_throwsTooManyRequestsException() {
-        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.increment("rate:game-request:global")).thenReturn(101L);
-
-        var dto = new GameRequestCreateDto("게임", null, null);
-
-        assertThatThrownBy(() -> service.create(dto, "127.0.0.1"))
-                .isInstanceOf(TooManyRequestsException.class);
-
-        verify(gameRequestRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("IP당 레이트 리밋 초과 시 TooManyRequestsException을 던진다")
-    void create_whenIpRateLimitExceeded_throwsTooManyRequestsException() {
-        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.increment("rate:game-request:global")).thenReturn(1L);
-        when(valueOperations.increment("rate:game-request:ip:127.0.0.1")).thenReturn(11L);
-
-        var dto = new GameRequestCreateDto("게임", null, null);
-
-        assertThatThrownBy(() -> service.create(dto, "127.0.0.1"))
-                .isInstanceOf(TooManyRequestsException.class);
-
-        verify(gameRequestRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("Redis 오류 발생 시 요청을 허용한다 (graceful fallback)")
-    void create_whenRedisThrows_allowsRequest() {
-        var dto = new GameRequestCreateDto("게임", null, null);
-        var entity = GameRequest.create("게임", null, null, "127.0.0.1");
-        var response = new GameRequestResponse(1L, "게임", null, null,
-                RequestStatus.PENDING, null, null, LocalDateTime.now(), LocalDateTime.now());
-
-        when(stringRedisTemplate.opsForValue()).thenThrow(new RuntimeException("Redis 연결 실패"));
-        when(gameRequestRepository.save(any(GameRequest.class))).thenReturn(entity);
-        when(gameRequestMapper.toResponse(entity)).thenReturn(response);
-
-        var result = service.create(dto, "127.0.0.1");
-
-        assertThat(result).isNotNull();
         verify(gameRequestRepository).save(any(GameRequest.class));
     }
 

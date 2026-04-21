@@ -203,7 +203,7 @@ Spring Boot 서버 (`patch_crawling`)가 REST API를 제공합니다.
 |---|---|
 | `GET /api/patch-notes` | 패치노트 목록 (game, category, from, to, page, size 파라미터) |
 | `GET /api/games` | 게임 목록 (이름순) |
-| `POST /api/game-requests` | 게임 추가 요청 등록 (레이트 리밋 체크 + DB 저장) |
+| `POST /api/game-requests` | 게임 추가 요청 등록 (DB 저장) |
 | `GET /api/game-requests` | 전체 게임 요청 목록 |
 | `GET /api/game-requests/pending` | PENDING 상태 요청 목록 |
 | `PATCH /api/game-requests/{id}/status` | 요청 상태 업데이트 (스크립트 전용) |
@@ -223,7 +223,6 @@ POST /api/game-requests
     │
     ▼
 GameRequestService.create()
-    ├─ 레이트 리밋 체크 (Redis / 연결 실패 시 건너뜀)
     └─ DB에 PENDING 상태로 저장
 
 수동 처리 시:
@@ -289,15 +288,6 @@ crawl-miss-analyzer 에이전트
 ```
 
 **원인 유형**: `URL_FILTER` / `KEYWORD_FILTER` / `REGEX_MISMATCH` / `PAGINATION_LIMIT` / `DATE_CUTOFF` / `DIFFERENT_SECTION` / `SITE_STRUCTURE_CHANGED` / `ACCESS_RESTRICTED` / `ALREADY_CRAWLED`
-
-### 레이트 리밋 설정 (application.yml)
-
-```yaml
-game-request:
-  rate-limit:
-    max-per-hour: 100
-    max-per-ip-per-hour: 10
-```
 
 ## 프론트엔드 구조 (patch/)
 
