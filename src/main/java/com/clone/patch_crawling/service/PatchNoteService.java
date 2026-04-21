@@ -29,14 +29,14 @@ public class PatchNoteService {
     private final GameMapper gameMapper;
 
     public PageResponse<PatchNoteResponse> getPatchNotes(
-            String gameSlug,
+            List<String> gameSlugs,
             String category,
             LocalDate from,
             LocalDate to,
             int page,
             int size
     ) {
-        Specification<PatchNote> spec = Specification.where(byGameSlug(gameSlug))
+        Specification<PatchNote> spec = Specification.where(byGameSlugs(gameSlugs))
                 .and(byCategory(category))
                 .and(fromDate(from))
                 .and(toDate(to));
@@ -55,9 +55,9 @@ public class PatchNoteService {
                 .toList();
     }
 
-    private Specification<PatchNote> byGameSlug(String gameSlug) {
+    private Specification<PatchNote> byGameSlugs(List<String> gameSlugs) {
         return (root, query, cb) ->
-                gameSlug == null ? null : cb.equal(root.get("game").get("slug"), gameSlug);
+                (gameSlugs == null || gameSlugs.isEmpty()) ? null : root.get("game").get("slug").in(gameSlugs);
     }
 
     private Specification<PatchNote> byCategory(String category) {

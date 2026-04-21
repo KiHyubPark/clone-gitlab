@@ -27,7 +27,7 @@ public class PatchNoteController {
 
     @GetMapping("/patch-notes")
     public PageResponse<PatchNoteResponse> getPatchNotes(
-            @RequestParam(required = false) String game,
+            @RequestParam(required = false) List<String> game,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
