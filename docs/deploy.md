@@ -1,15 +1,60 @@
 # 배포 가이드 — Supabase + Render + Vercel
 
-**구성**
+## 서비스 구성
 
-| 역할 | 서비스 |
-|------|--------|
-| DB | Supabase (PostgreSQL) |
-| 백엔드 (Spring Boot) | Render |
-| 프론트엔드 (Next.js) | Vercel |
+| 역할 | 서비스 | URL |
+|------|--------|-----|
+| DB | Supabase (PostgreSQL) | Supabase 대시보드에서 확인 |
+| 백엔드 (Spring Boot) | Render | https://patch-crawling.onrender.com |
+| 프론트엔드 (Next.js) | Vercel | Vercel 대시보드에서 확인 |
 
-**배포 순서**: Supabase → Render → Vercel  
+**배포 순서**: Supabase → Render → Vercel
 (뒤 서비스가 앞 서비스의 URL·정보를 필요로 함)
+
+---
+
+## 아키텍처
+
+```
+사용자 브라우저
+      │
+      ▼
+┌─────────────────────┐
+│  Vercel (Next.js)   │  ← main 브랜치 push 시 자동 배포
+│  프론트엔드            │    슬립 없음, 항상 켜져 있음
+└─────────────────────┘
+      │ HTTP API 호출
+      │ NEXT_PUBLIC_API_URL
+      ▼
+┌─────────────────────┐
+│  Render (Spring     │  ← main 브랜치 push 시 자동 배포
+│  Boot)              │    무료 플랜: 15분 비활성 시 슬립
+│  백엔드 REST API     │    (첫 요청 30~60초 지연)
+└─────────────────────┘
+      │ JDBC
+      ▼
+┌─────────────────────┐
+│  Supabase           │  ← 항상 켜져 있음
+│  (PostgreSQL)       │
+└─────────────────────┘
+
+로컬 크롤러 (Python)
+      │ SQLAlchemy
+      └──────────────────▶ Supabase (직접 연결 가능)
+```
+
+### 데이터 흐름
+
+1. **크롤링**: 로컬 Python 스크립트 → Supabase DB에 패치노트 저장
+2. **API**: 브라우저 → Vercel(Next.js) → Render(Spring Boot) → Supabase 조회 → JSON 응답
+3. **자동 배포**: GitHub main 브랜치 push → Render/Vercel 각각 자동 재배포
+
+### 자동 배포 동작
+
+| 서비스 | 트리거 | 소요 시간 |
+|--------|--------|---------|
+| Render | `patch_crawling` main push | 약 3~5분 |
+| Vercel | `patch` main push | 약 1~2분 |
 
 ---
 
@@ -97,7 +142,7 @@ server:
   port: ${PORT:8080}
 ```
 
-### 2-3. [소스] 변경사항 커밋 & 푸시
+### 2-2. [소스] 변경사항 커밋 & 푸시
 
 ```bash
 cd /Users/parker/workspace/clone/patch_crawling
@@ -106,7 +151,7 @@ git commit -m "chore: Render 배포를 위한 prd 설정 추가"
 git push origin main
 ```
 
-### 2-4. [웹] Render 서비스 생성
+### 2-3. [웹] Render 서비스 생성
 
 1. [render.com](https://render.com) 로그인 → **New → Web Service**
 2. **GitHub 연결** → `patch_crawling` 리포지토리 선택
@@ -127,20 +172,20 @@ git push origin main
 | Key | Value |
 |-----|-------|
 | `DATABASE_URL` | STEP 1-2에서 복사한 JDBC URL |
-| `DATABASE_USERNAME` | `postgres` |
+| `DATABASE_USERNAME` | `postgres.xxxxxxxxx` (STEP 1-2의 Pooler User) |
 | `DATABASE_PASSWORD` | Supabase DB 비밀번호 |
 | `SPRING_PROFILES_ACTIVE` | `prd` |
 
 5. **Create Web Service** 클릭
 
-### 2-5. [웹] 배포 확인
+### 2-4. [웹] 배포 확인
 
 - Render 대시보드 → 로그 탭에서 `Started PatchCrawlingApplication` 확인
-- `https://patch-crawling-api.onrender.com/api/games` 브라우저 접속 → JSON 응답 확인
+- `https://patch-crawling.onrender.com/api/games` 브라우저 접속 → JSON 응답 확인
 
 > **메모해둘 값**
 > ```
-> RENDER_URL=https://patch-crawling-api.onrender.com
+> RENDER_URL=https://patch-crawling.onrender.com
 > ```
 
 ---
@@ -169,7 +214,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 | Key | Value |
 |-----|-------|
-| `NEXT_PUBLIC_API_URL` | `https://patch-crawling-api.onrender.com` |
+| `NEXT_PUBLIC_API_URL` | `https://patch-crawling.onrender.com` |
 
 6. **Deploy** 클릭
 
@@ -219,10 +264,10 @@ spring:
 | 위치 | Key | 출처 |
 |------|-----|------|
 | Render | `DATABASE_URL` | Supabase JDBC URI |
-| Render | `DATABASE_USERNAME` | `postgres` |
+| Render | `DATABASE_USERNAME` | `postgres.xxxxxxxxx` (Supabase Pooler User) |
 | Render | `DATABASE_PASSWORD` | Supabase DB 비밀번호 |
 | Render | `SPRING_PROFILES_ACTIVE` | `prd` |
-| Vercel | `NEXT_PUBLIC_API_URL` | Render 서비스 URL |
+| Vercel | `NEXT_PUBLIC_API_URL` | `https://patch-crawling.onrender.com` |
 
 ## 참고: 로컬 크롤러 → Supabase 직접 연결
 
