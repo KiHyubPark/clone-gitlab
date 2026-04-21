@@ -45,7 +45,7 @@ import urllib.error
 from datetime import date, timedelta
 from pathlib import Path
 
-API_BASE = "http://localhost:8080/api/game-requests"
+API_BASE = os.environ.get("API_BASE", "http://localhost:8080/api/game-requests")
 POLL_INTERVAL = 30  # seconds
 
 _SCRIPT_DIR = Path(__file__).parent

@@ -43,7 +43,7 @@ from core.db import get_session
 from core import repository
 from core.models import PatchNote
 
-API_BASE = "http://localhost:8080/api/url-reports"
+API_BASE = os.environ.get("API_BASE", "http://localhost:8080/api/url-reports")
 
 
 # ─── Claude CLI 헬퍼 ───────────────────────────────────────────────────────
