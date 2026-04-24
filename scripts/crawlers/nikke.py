@@ -77,8 +77,8 @@ def fetch(since: str | None = None) -> list[dict]:
 
             results.append({
                 "title": title,
-                "published_at": date_str,
-                "source": source,
+                "date": date_str,
+                "url": source,
                 "slug": slug,
             })
 

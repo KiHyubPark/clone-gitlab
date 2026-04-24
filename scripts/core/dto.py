@@ -5,23 +5,23 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class PatchNoteEntry:
     title: str
-    published_at: str          # "YYYY-MM-DD"
-    source: str
+    date: str                  # "YYYY-MM-DD"
+    url: str
     slug: str
 
     @classmethod
     def from_dict(cls, d: dict) -> "PatchNoteEntry":
         return cls(
             title=d["title"],
-            published_at=d["published_at"],
-            source=d["source"],
+            date=d["date"],
+            url=d["url"],
             slug=d["slug"],
         )
 
     def to_dict(self) -> dict:
         return {
             "title": self.title,
-            "published_at": self.published_at,
-            "source": self.source,
+            "date": self.date,
+            "url": self.url,
             "slug": self.slug,
         }

@@ -74,4 +74,4 @@ def _to_entry(item: dict, base_url: str) -> dict:
     path = item["action"]["payload"]["url"]
     source = base_url + path if path.startswith("/") else path
     slug = path.rstrip("/").split("/")[-1]
-    return {"title": title, "published_at": published_at, "source": source, "slug": slug}
+    return {"title": title, "date": published_at, "url": source, "slug": slug}

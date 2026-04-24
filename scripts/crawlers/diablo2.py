@@ -77,8 +77,8 @@ def _extract_entries(
 
         results.append({
             "title": title,
-            "published_at": published_at,
-            "source": source,
+            "date": published_at,
+            "url": source,
             "slug": slug,
         })
 
@@ -94,20 +94,20 @@ def fetch(since: str | None = None) -> list[dict]:
     results = _extract_entries(items, require_product_id=True)
 
     # 2) Fallback API — diablo2 섹션 미등록 기사 보완
-    seen = {r["source"] for r in results}
+    seen = {r["url"] for r in results}
     try:
         req2 = urllib.request.Request(FALLBACK_API_URL, headers=HEADERS)
         with urllib.request.urlopen(req2, timeout=30) as resp2:
             data2 = json.loads(resp2.read())
         items2 = data2.get("feed", {}).get("contentItems", [])
         for entry in _extract_entries(items2, require_product_id=False, require_version=True):
-            if entry["source"] not in seen:
+            if entry["url"] not in seen:
                 results.append(entry)
-                seen.add(entry["source"])
+                seen.add(entry["url"])
     except Exception:
         pass  # Fallback 실패 시 Primary 결과만 사용
 
     if since:
-        results = [r for r in results if r["published_at"] >= since]
+        results = [r for r in results if r["date"] >= since]
 
     return results

@@ -62,6 +62,6 @@ def _fetch_month(year: int, month: int) -> list[dict]:
         source = f"{BASE_URL}/ko-kr/news/patch-notes/live/{year}/{month:02d}#{anchor_id}"
         title = f"오버워치 2 패치 노트 - {d.year}년 {d.month}월 {d.day}일"
         slug = f"patch-notes-{date_str}"
-        results.append({"title": title, "published_at": date_str, "source": source, "slug": slug})
+        results.append({"title": title, "date": date_str, "url": source, "slug": slug})
 
     return results

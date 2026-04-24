@@ -93,8 +93,8 @@ def fetch(since: str | None = None) -> list[dict]:
         slug = _to_slug(title, board_no)
         results.append({
             "title": title,
-            "published_at": date_str,
-            "source": url,
+            "date": date_str,
+            "url": url,
             "slug": slug,
         })
 

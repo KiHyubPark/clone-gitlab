@@ -21,8 +21,8 @@ def _ensure_unique_slug(entry: PatchNoteEntry, existing_slugs: set[str]) -> Patc
         n += 1
     return PatchNoteEntry(
         title=entry.title,
-        published_at=entry.published_at,
-        source=entry.source,
+        date=entry.date,
+        url=entry.url,
         slug=f"{entry.slug}-{n}",
     )
 
@@ -44,16 +44,16 @@ def process_crawled_data(
     for raw in raw_entries:
         entry = PatchNoteEntry.from_dict(raw)
 
-        if _norm(entry.source) in seen_sources:
+        if _norm(entry.url) in seen_sources:
             continue
-        if since and entry.published_at < since:
+        if since and entry.date < since:
             continue
 
         entry = _ensure_unique_slug(entry, seen_slugs)
         entity = mapper.to_entity(entry, game_slug)
         new_entities.append(entity)
 
-        seen_sources.add(_norm(entry.source))
+        seen_sources.add(_norm(entry.url))
         seen_slugs.add(entry.slug)
 
     if not new_entities:

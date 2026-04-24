@@ -40,4 +40,4 @@ def _convert(item: dict) -> dict:
     source = f"{BASE_URL}/ko-kr/news/{blog_id}/{api_slug}"
     slug = f"patch-{api_slug}"
 
-    return {"title": title, "published_at": published_at, "source": source, "slug": slug}
+    return {"title": title, "date": published_at, "url": source, "slug": slug}

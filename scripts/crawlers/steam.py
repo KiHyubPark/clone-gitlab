@@ -56,8 +56,8 @@ def _convert(item: dict) -> dict:
     title = item.get("title", "")
     return {
         "title": title,
-        "published_at": published_at,
-        "source": item.get("url", ""),
+        "date": published_at,
+        "url": item.get("url", ""),
         "slug": _to_slug(title),
     }
 
