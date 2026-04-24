@@ -91,3 +91,14 @@ def export_json(session: Session, game_slug: str, data_dir: Path) -> None:
     data = [mapper.to_dict(e) for e in entries]
     path = data_dir / f"{game_slug}.json"
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def export_games_json(session: Session, data_dir: Path) -> None:
+    """games 테이블 전체를 games.json으로 내보내기."""
+    rows = session.scalars(select(Game).order_by(Game.name)).all()
+    data = [
+        {"slug": g.slug, "name": g.name, "image": g.image, "category": g.category}
+        for g in rows
+    ]
+    path = data_dir / "games.json"
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

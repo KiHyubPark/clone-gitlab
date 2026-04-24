@@ -323,6 +323,14 @@ def main():
         except Exception as e:
             print(f"  [{game}] 오류: {e}")
 
+    # games 테이블 → games.json 동기화 (폴백 대비)
+    try:
+        session = get_session()
+        repository.export_games_json(session, data_dir)
+        session.close()
+    except Exception as e:
+        print(f"  [games.json] 갱신 실패 (무시): {e}")
+
     print(f"\n완료: 총 {total}개 신규 항목")
 
 
