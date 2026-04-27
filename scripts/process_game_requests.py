@@ -45,7 +45,7 @@ import urllib.error
 from datetime import date, timedelta
 from pathlib import Path
 
-API_BASE = os.environ.get("API_BASE", "http://localhost:8080/api/game-requests")
+API_BASE = os.environ.get("API_BASE", "https://patch-crawling.onrender.com/api/game-requests")
 POLL_INTERVAL = 30  # seconds
 
 _SCRIPT_DIR = Path(__file__).parent
@@ -81,7 +81,7 @@ def _find_claude() -> str:
 def api_get(path: str) -> list | dict:
     req = urllib.request.Request(f"{API_BASE}{path}")
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"API GET {path} 실패: HTTP {e.code} {e.reason}") from e
@@ -101,11 +101,11 @@ def api_patch(path: str, body: dict) -> dict:
         method="PATCH",
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
+    with urllib.request.urlopen(req, timeout=30) as resp:
         return json.loads(resp.read())
 
 
-def api_patch_with_retry(path: str, body: dict, retries: int = 3, delay: float = 2.0) -> dict:
+def api_patch_with_retry(path: str, body: dict, retries: int = 5, delay: float = 10.0) -> dict:
     """api_patch를 최대 retries번 재시도한다. 모두 실패하면 마지막 예외를 raise한다."""
     last_exc: Exception = RuntimeError("재시도 횟수 초과")
     for attempt in range(retries):
@@ -160,6 +160,11 @@ def run_agent(game_name: str, site_url: str, memo: str | None) -> tuple[bool, st
         prompt_parts.append(f"공식 사이트: {site_url}")
     if memo:
         prompt_parts.append(f"참고: {memo}")
+    prompt_parts.append(
+        "중요: 크롤러 코드 작성(scripts/crawlers/), config.py GAMES 등록, "
+        "registry.py 추가, DB INSERT, 로고 저장까지 모두 직접 완료해줘. "
+        "'수동 작업이 필요합니다'라고 안내하지 말고 네가 직접 끝까지 해줘."
+    )
     prompt = ". ".join(prompt_parts)
 
     print(f"  [agent] 실행: {prompt[:80]}...")
