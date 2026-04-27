@@ -26,4 +26,5 @@ GAMES = {
     "aion2":            {"crawler": "aion2",                        "name": "아이온2",                  "image": "/games/aion2.png",            "category": "pc"},
     "dragon-quest-7-reimagined": {"crawler": "steam", "appid": "2499860", "name": "드래곤퀘스트 VII 리이매진드", "image": "/games/dragon-quest-7-reimagined.png", "category": "pc"},
     "resident-evil-requiem": {"crawler": "steam", "appid": "3764200", "name": "바이오하자드 레퀴엠", "image": "/games/resident-evil-requiem.png", "category": "pc"},
+    "mongil-star-dive":  {"crawler": "mongil_star_dive",              "name": "몬길: STAR DIVE",          "image": "/games/mongil-star-dive.png", "category": "mobile"},
 }

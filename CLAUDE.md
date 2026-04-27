@@ -60,6 +60,7 @@ scripts/crawlers/
   ├─ diablo2.py            D2R — Blizzard News API (Primary: diablo2 섹션 + Fallback: diablo-ii-resurrected 태그)
   ├─ diablo4.py            디아블로 IV 크롤러
   ├─ aion2.py              아이온2 크롤러
+  ├─ mongil_star_dive.py   몬길: STAR DIVE 크롤러 — Netmarble Forum REST API (monster2/stardive_ko, menuSeq=3)
   └─ registry.py           크롤러 디스패처 — crawler 이름 → 모듈 매핑, 새 게임 추가 시 여기만 수정
 
 → patch/data/{game-slug}.json
@@ -165,6 +166,7 @@ scripts/
 | 디아블로 II: 레저렉션 | `news.blizzard.com` | `diablo2.py` |
 | 디아블로 IV | `diablo4.blizzard.com` | `diablo4.py` |
 | 아이온2 | `aion2.plaync.com` | `aion2.py` |
+| 몬길: STAR DIVE | `forum.netmarble.com/stardive_ko` | `mongil_star_dive.py` |
 
 ### Steam API 방식
 
@@ -358,4 +360,4 @@ VALUES ('game-slug', '게임 표시명', '/games/game-slug.png', 'pc', NOW());
 | `trim-permissions` | settings.local.json 권한 정리 — 중복·아티팩트·일회성 명령어 제거 |
 | `verify-spring-boot-architecture` | Spring Boot 아키텍처 규칙 검증 — Thin Controller / Pure Service / DTO record / MapStruct 패턴 준수 여부 확인 |
 | `verify-frontend-api` | 프론트엔드 API 호출 패턴 검증 — AbortController Race Condition 방지 / 에러 상태 UI 반영 / ApiError 타입 일관성 확인 |
-| `verify-frontend-ux` | 프론트엔드 UX 관례 검증 — 드롭다운 외부 클릭(ref+mousedown) / React list key / ESC 계층 동작 / 모달 backdrop 클릭 닫기 금지 |
+| `verify-frontend-ux` | 프론트엔드 UX 관례 검증 — 드롭다운 외부 클릭(ref+mousedown) / React list key / ESC 계층 동작 / 모달 backdrop 클릭 닫기 금지 / 방향키 탐색(onKeyDown+highlightedIndex) / 한국어 IME isComposing 가드 |

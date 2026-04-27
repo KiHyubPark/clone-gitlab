@@ -112,3 +112,21 @@ game-selector 에이전트 실행 시 자동으로 기록됩니다.
 | 크롤러 작성 | 1분 50초 |
 
 비고: site-registry에 2026-04-10 이미 등록 (appid: 3764200). config.py + CLAUDE.md 업데이트 + DB INSERT 수행.
+
+## 스타크래프트 II (2026-04-21)
+
+| 단계 | 소요 시간 |
+|------|-----------|
+| game-selector (사이트 탐색 + 등록) | 1분 38초 |
+| 크롤러 작성 | 2분 1초 |
+
+비고: WEB 방식. news.blizzard.com/ko-kr/starcraft2 패치노트 페이지. 로고 다운로드 백그라운드 진행 중.
+
+## 몬길: STAR DIVE (2026-04-27)
+
+| 단계 | 소요 시간 |
+|------|-----------|
+| game-selector (사이트 탐색 + 등록) | 2분 53초 |
+| 크롤러 작성 | 18분 53초 |
+
+비고: 원작 "몬스터 길들이기"는 2023년 11월 서비스 종료. 후속작 "몬길: STAR DIVE" (넷마블, 2026-04-15 글로벌 출시) 등록. forum.netmarble.com/stardive_ko 포럼 API 방식. (config.py, registry.py, 크롤러 파일, DB INSERT, 로고 모두 완료됨)

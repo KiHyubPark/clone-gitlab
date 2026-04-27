@@ -1,6 +1,6 @@
 # Site Registry
 
-마지막 업데이트: 2026-04-13 (maplestory 추가)
+마지막 업데이트: 2026-04-27 (mongil-star-dive 추가)
 
 ## WEB 방식 — WebFetch HTML 크롤링
 
@@ -27,6 +27,8 @@
 | https://diablo4.blizzard.com | ALLOWED | `diablo4` | ✓ | 로그인/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-04-10 | 디아블로 IV 공식 사이트. 패치노트: news.blizzard.com/ko-kr/api/news/diablo4?taggedWith=patch-notes |
 | https://aion2.plaync.com | ALLOWED | `aion2` | ✓ | 전체 허용 (Allow: /) | 2026-04-10 | 아이온2 공식 사이트. 패치노트: /ko-kr/board/update/list (JS 동적 렌더링, articleId 기반 URL: /ko-kr/board/update/view?articleId={id}) |
 | https://maplestory.nexon.com | ALLOWED | `maplestory` | ✓ | /home, /guide, /n23ranking, /community, /media, /support, /mymaple, /common 차단 — 패치노트(/news/update) 허용 | 2026-04-13 | 메이플스토리 공식 사이트. 패치노트: /news/update (게시글 URL: /news/update/{id}, 페이지네이션: ?page={n}) |
+| https://starcraft2.blizzard.com | ALLOWED | `starcraft2` | - | 로그인/로그아웃/navbar/프로모 경로만 차단, 패치노트 경로 허용 | 2026-04-21 | 스타크래프트 II 공식 사이트. 패치노트: news.blizzard.com/ko-kr/starcraft2 |
+| https://forum.netmarble.com/stardive_ko | ALLOWED | `mongil-star-dive` | ✓ | robots.txt 없음 (404 반환) — 명시적 차단 없음 (넷마블 포럼 동일 도메인) | 2026-04-27 | 몬길: STAR DIVE 공식 포럼. 패치노트: /stardive_ko/list/3 (업데이트 게시판, API: /api/game/monster2/official/forum/stardive_ko/article/list?menuSeq=3) |
 
 ## API 방식 — Steam News API
 

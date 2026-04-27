@@ -5,6 +5,30 @@ game-selector 에이전트가 조사했으나 크롤링이 불가하여 등록�
 
 ## 보류 게임
 
+### 몬스터 길들이기
+
+| 항목 | 내용 |
+|------|------|
+| game-slug | `monster-taming` |
+| 카테고리 | mobile |
+| 개발사 | Netmarble Monster (前 Seed9 Games) |
+| 공식 사이트 | https://cafe.naver.com/monstertaming |
+| 조사일 | 2026-04-27 |
+| 보류 사유 | **공식 웹사이트 부재 + 현역 서비스 미확인** |
+
+**상세 사유:**
+- 2013년 출시된 모바일 게임 (10년 이상 경과)
+- 공식 웹사이트 없음 — Netmarble 모바일 포털(netmarble.net/mobile)에서 게임 목록에 미포함
+- 공식 카페(cafe.naver.com/monstertaming)만 존재하며 로그인 필요
+- Netmarble에서 현재 능동적으로 업데이트/지원하는 게임으로 보이지 않음
+- 공식 패치노트 목록 페이지 없음
+
+**해제 조건:**
+- 공식 웹사이트(netmarble.net 도메인)에 독립적인 게임 페이지 및 패치노트 목록이 생기면 등록 가능
+- 또는 Steam/앱스토어 공식 뉴스 피드 발견 시
+
+---
+
 ### 쿠키런 킹덤 (Cookie Run: Kingdom)
 
 | 항목 | 내용 |
