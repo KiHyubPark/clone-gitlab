@@ -4,6 +4,13 @@ spring:
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 3
+      minimum-idle: 1
+      max-lifetime: 180000        # 3분 — Supabase 5분 timeout 이전에 커넥션 교체
+      keep-alive-time: 60000      # 1분마다 keepalive 전송
+      connection-timeout: 10000   # 10초 내 연결 못 얻으면 즉시 실패
+      idle-timeout: 120000        # 2분 idle 후 풀에서 제거
   jpa:
     hibernate:
       ddl-auto: validate
